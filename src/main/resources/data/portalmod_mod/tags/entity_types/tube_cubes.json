@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    { "id": "portalmodbetterstuff:cube", "required": false },
+    { "id": "portalmodbetterstuff:dirty_storage_cube", "required": false },
+    { "id": "portalmodbetterstuff:dirty_companion_cube", "required": false },
+    { "id": "portalmodbetterstuff:dirty_reflection_cube", "required": false }
+  ]
+}

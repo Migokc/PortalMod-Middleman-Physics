@@ -1,0 +1,37 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "sableprops:sculpture",
+          "functions": [
+            {
+              "function": "minecraft:copy_nbt",
+              "source": "block_entity",
+              "ops": [
+                { "source": "Transform", "target": "BlockEntityTag.Transform", "op": "replace" },
+                { "source": "Animation", "target": "BlockEntityTag.Animation", "op": "replace" },
+                { "source": "Squares", "target": "BlockEntityTag.Squares", "op": "replace" },
+                { "source": "Ghost", "target": "BlockEntityTag.Ghost", "op": "replace" },
+                { "source": "OldShading", "target": "BlockEntityTag.OldShading", "op": "replace" },
+                { "source": "Lights", "target": "BlockEntityTag.Lights", "op": "replace" },
+                { "source": "Powered", "target": "BlockEntityTag.Powered", "op": "replace" },
+                { "source": "Playhead", "target": "BlockEntityTag.Playhead", "op": "replace" },
+                { "source": "SignalPlayhead", "target": "BlockEntityTag.SignalPlayhead", "op": "replace" },
+                { "source": "SignalTick", "target": "BlockEntityTag.SignalTick", "op": "replace" }
+              ]
+            }
+          ]
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ]
+    }
+  ]
+}
