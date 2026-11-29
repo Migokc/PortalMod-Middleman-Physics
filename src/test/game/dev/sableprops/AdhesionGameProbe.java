@@ -57,11 +57,18 @@ final class AdhesionGameProbe {
             require(pull!=null&&pull.field_72448_b<0,"Attraction did not target exposed gel face: "+pull);
             require(Math.abs(pull.field_72450_a)+Math.abs(pull.field_72449_c)<1e-8,"Attraction drags prop sideways at contact: "+pull);
             NativeSpace.Body body=body(sim,cube);
+            Class<?> contextType=Class.forName("net.moregels.api.GelContext");
+            Object context=contextType.getMethod("of",LivingEntity.class).invoke(null,cube);
+            Method nativeMetal=Class.forName("net.moregels.common.MetalForceHandler").getMethod("onLivingUpdate",contextType);
+            body.velocity(Vector3d.field_186680_a);
+            nativeMetal.invoke(null,context);
+            require(body.velocity().field_72448_b<0,"Native attraction did not reach the physics body");
+            require(Math.abs(body.velocity().field_72450_a)+Math.abs(body.velocity().field_72449_c)<1e-8,"Native attraction pulled sideways");
             Vector3d start=body.center();
             for(int i=0;i<80;i++) {
                 pull=PropSimulation.faceAwareMetalPull(cube,cube.func_174813_aQ().func_186662_g(5));
                 require(pull!=null,"Attraction contact reverted to native pull");
-                body.velocity(body.velocity().func_178787_e(pull));tick(sim);
+                nativeMetal.invoke(null,context);tick(sim);
             }
             Vector3d finish=body.center();
             require(Math.abs(finish.field_72450_a-start.field_72450_a)+Math.abs(finish.field_72449_c-start.field_72449_c)<.03,"Resting magnetic prop drifted sideways");
