@@ -41,6 +41,20 @@ final class SettingsGameProbe {
                     TestElementEntity cube=EntityInit.STORAGE_CUBE.get().func_200721_a(world);
                     cube.func_70107_b(pos.func_177958_n()+.5,pos.func_177956_o()+3,pos.func_177952_p()+.5);
                     require(PhysicsProps.supports(cube)==expected,"Prop registration ignored server setting");
+                    if (!expected) {
+                        PropAccess coat = (PropAccess) cube;
+                        coat.sableprops$applyGel(GelType.REPULSION, GelType.REPULSION.rgb());
+                        require(coat.sableprops$coating().gel == GelType.REPULSION,
+                            "Disabling rigid-body physics disabled prop coating application/readback");
+                        net.minecraft.nbt.CompoundNBT saved = new net.minecraft.nbt.CompoundNBT();
+                        cube.func_213281_b(saved);
+                        TestElementEntity restored = EntityInit.STORAGE_CUBE.get().func_200721_a(world);
+                        restored.func_70037_a(saved);
+                        require(((PropAccess) restored).sableprops$coating().gel == GelType.REPULSION,
+                            "Physics-off coating did not survive NBT reload");
+                        coat.sableprops$washGelFromTube();
+                        require(coat.sableprops$coating().gel == GelType.NONE, "Tube water did not wash physics-off coating");
+                    }
                     world.func_217376_c(cube);
                     entity.complete(cube);
                 } catch(Throwable error) {entity.completeExceptionally(error);}
