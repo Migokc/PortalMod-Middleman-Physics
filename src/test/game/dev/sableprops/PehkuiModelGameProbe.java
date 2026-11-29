@@ -16,6 +16,25 @@ import net.portalmod.core.init.EntityInit;
 /** Capture the real dispatcher/Pehkui/model path, not a simulated parent matrix. */
 final class PehkuiModelGameProbe {
     private static List<Vector3d> lastNormals;
+    /** The same real renderer capture, with no Pehkui API lookup or optional entities. */
+    static void checkCore(Minecraft game) {
+        game.func_175598_ae().func_178633_a(false);
+        try {
+            for(String id:new String[]{"portalmod:storage_cube","portalmod:turret"}) {
+                Entity prop=ForgeRegistries.ENTITIES.getValue(new ResourceLocation(id)).func_200721_a(game.field_71441_e);
+                prop.func_70107_b(0,100,0);
+                for(boolean coated:new boolean[]{false,true}) {
+                    ((PropAccess)prop).sableprops$setCoating(coated?new GelCoating(GelType.PROPULSION,GelType.PROPULSION.rgb(),17):GelCoating.EMPTY);
+                    List<Vector3d> flat=capture(game,prop,new Quaternion(0,0,0,1),1);
+                    List<Vector3d> tilted=capture(game,prop,new Quaternion(25,40,10,true),1);
+                    boolean moved=false;
+                    for(int i=0;i<Math.min(flat.size(),tilted.size());i++) if(flat.get(i).func_72436_e(tilted.get(i))>1e-6) {moved=true;break;}
+                    if(!moved) throw new AssertionError("Core prop renderer ignored physics orientation: "+id+" coated="+coated);
+                }
+            }
+            System.out.println("CORE_RENDER_PASS actual cube/turret renderer vertices, physics rotation, plain/coated textures, no optional mods");
+        } finally {game.func_175598_ae().func_178633_a(true);}
+    }
     static void check(Minecraft game) throws Exception {
         List<String> failures=new ArrayList<>();
         game.func_175598_ae().func_178633_a(false);

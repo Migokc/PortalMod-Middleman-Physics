@@ -168,6 +168,7 @@ final class CompatGameProbe {
         System.out.println("COMPAT_SUITE_PASS");
     }
     private static void server(ServerWorld world, BlockPos pos) throws Exception {
+        check("glacier-tri-shot-held-carry", () -> TriShotCarryGameProbe.check(world,pos.func_177982_a(175,65,0)));
         check("glacier-0.1.8-physics", () -> GlacierUpdateGameProbe.check(world,pos.func_177982_a(150,70,0)));
         check("world-object-native-chunk-save", () -> WorldObjectSaveGameProbe.check(world,pos.func_177982_a(120,40,0)));
         check("gel-guns-sculpture-and-cleansing", () -> GelGunGameProbe.check(world, pos.func_177982_a(80, 60, 0)));

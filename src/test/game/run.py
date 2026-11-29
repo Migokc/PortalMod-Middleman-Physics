@@ -36,8 +36,11 @@ classes = run / 'probe-classes'
 classes.mkdir(exist_ok=True)
 for old in classes.rglob('*.class'):
     old.unlink()
+installed_glacier = {p.name.lower(): p for p in (instance / 'mods').glob('*.jar') if p.name.lower().startswith('glacier-')}
 deps = [p for p in (ROOT / 'build/compile-libs').glob('*.jar')
-        if not p.name.startswith('portalmod-1.') or p.name == portalmod_jar(instance).name]
+        if (not p.name.startswith('portalmod-1.') or p.name == portalmod_jar(instance).name)
+        and (not p.name.lower().startswith('glacier-') or p.name.lower() in installed_glacier)]
+deps.extend(p for name,p in installed_glacier.items() if name not in {cached.name.lower() for cached in deps})
 forge_boot = ROOT / 'build/verify/game/runtime' / library(launcher, f'net.minecraftforge:forge:{FORGE}').relative_to(launcher)
 classpath = os.pathsep.join(map(str, [ARTIFACT, forge_boot, *deps]))
 subprocess.run(['javac', '--release', '8', '-proc:none', '-cp', classpath, '-d', str(classes),
@@ -49,11 +52,12 @@ for old in mods.glob('*.jar'):
     old.unlink()
 for source in (instance / 'mods').glob('*.jar'):
     name = source.name.lower()
-    if (name.startswith('portalmod-1.') or name.startswith('geckolib-')
+    if (name.startswith('portalmod-1.') or '--base-only' not in sys.argv and name.startswith('geckolib-')
         or '--beams' in sys.argv and name.startswith('portalmod-mod-')
         or '--beams' not in sys.argv and '--base-only' not in sys.argv and name.startswith(('portalmod-mod-', 'apertureprops-'))
         or '--migration' in sys.argv and '--compat' in sys.argv and name.startswith('customizable portalgun skins')
         or '--orbit' in sys.argv and name.startswith('glacier-')
+        or '--glacier' in sys.argv and name.startswith('glacier-')
         or '--pehkui' in sys.argv and name.startswith(('glacier-', 'pehkui-'))
         or '--compat' in sys.argv and name.startswith(('glacier-', 'portalmodadditions-', 'pehkui-', 'moregels-'))):
         shutil.copyfile(source, mods / source.name)
@@ -101,8 +105,9 @@ native = ROOT / 'build/verify/game/natives'
 cache = run / 'java-cache'
 cache.mkdir(exist_ok=True)
 cmd = [str(java), '-Xmx3G' if '--compat' in sys.argv else '-Xmx2G', '-XX:ActiveProcessorCount=2', '-Dfml.earlyprogresswindow=false',
-       '-Dsableprops.gameSuite=' + ('migration' if '--migration' in sys.argv else 'beams' if '--beams' in sys.argv else 'portalwork' if '--portal-work' in sys.argv else 'pehkui' if '--pehkui' in sys.argv else 'settings' if '--settings' in sys.argv else 'orbit' if '--orbit' in sys.argv else 'piston' if '--piston' in sys.argv else 'objects' if '--objects' in sys.argv else 'compat' if '--compat' in sys.argv else 'sculpture'),
+       '-Dsableprops.gameSuite=' + ('glacier' if '--glacier' in sys.argv else 'migration' if '--migration' in sys.argv else 'beams' if '--beams' in sys.argv else 'portalwork' if '--portal-work' in sys.argv else 'pehkui' if '--pehkui' in sys.argv else 'settings' if '--settings' in sys.argv else 'orbit' if '--orbit' in sys.argv else 'piston' if '--piston' in sys.argv else 'objects' if '--objects' in sys.argv else 'compat' if '--compat' in sys.argv else 'sculpture'),
        '-Dsableprops.expectedPhysics=' + str('--physics-off' not in sys.argv).lower(),
+       '-Dsableprops.strictCore=' + str('--settings' in sys.argv and '--base-only' in sys.argv).lower(),
        '-Dsableprops.withCompat=' + str('--compat' in sys.argv).lower(),
        '-Dsableprops.pistonPack=' + str('--piston-pack' in sys.argv).lower(),
        '-Dmixin.debug.export=' + str('--orbit' in sys.argv or '--pehkui' in sys.argv).lower(),

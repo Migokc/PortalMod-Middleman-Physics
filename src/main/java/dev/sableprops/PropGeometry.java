@@ -17,6 +17,8 @@ public final class PropGeometry {
     private PropGeometry() {}
 
     public static AxisAlignedBB localBox(Entity entity) {
+        AxisAlignedBB glacier=GlacierPhysics.localBox(entity);
+        if(glacier!=null) return glacier;
         ResourceLocation type = entity.func_200600_R().getRegistryName();
         double pivot = entity.func_213302_cg() * 0.5;
         if (RADIO.equals(type)) {

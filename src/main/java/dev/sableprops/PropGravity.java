@@ -19,6 +19,7 @@ public final class PropGravity {
     public static Direction direction(Entity entity) {
         Direction down = entity instanceof LivingEntity && AddonSupport.loaded("moregels")
             ? MoreGels.direction((LivingEntity) entity) : Direction.DOWN;
+        down=GlacierPhysics.direction(entity,down);
         return down == Direction.DOWN && entity instanceof Directed
             ? ((Directed) entity).sableprops$gravityDirection() : down;
     }
@@ -37,6 +38,8 @@ public final class PropGravity {
             direction = ((Directed) entity).sableprops$gravityDirection();
             weightless = false;
         }
+        direction=GlacierPhysics.direction(entity,direction);
+        strength=GlacierPhysics.strength(entity,strength);
         float medium = entity.func_70090_H() ? .22f : 1;
         body.gravity(direction, suspended || weightless || stuck ? 0 : strength * medium);
         if (stuck && !suspended) {

@@ -48,7 +48,7 @@ python build.py
 
 
 
-The output is `build/libs/sableprops-0.15.67.jar`. Use `--launcher` or `--instance` to select another SKlauncher directory or instance. Install the same version in `mods` on the client and server.
+The output is `build/libs/sableprops-0.15.68.jar`. Use `--launcher` or `--instance` to select another SKlauncher directory or instance. Install the same version in `mods` on the client and server.
 
 
 
@@ -211,6 +211,10 @@ Raycast receivers use PortalMod Mod's cached shaft/cone overlays. Their base mod
 PortalMod 1.3.2 is the minimum runtime version; newer versions are allowed without version-specific adapters. Validation and compilation currently target 1.3.2. Its native multiplayer gel reporting replaces the old whole-tick propulsion workaround; custom panel/Sculpture bounce reports are likewise restricted to the local player. The build and hidden-client runner select the 1.3.2 core explicitly and exclude stale core copies. Run `python src/test/game/run.py --migration --compat` to check the updated core, packet ownership, solid portal shader/VBO, installed skin mixins, portal preparation, add-on surfaces, and raycast receivers in an isolated client.
 
 Turning off **Physics props** disables rigid-body simulation while keeping prop coatings, their texture overlay, NBT persistence, and linked-cube synchronization. Vacuum impacts and turret splashes use the normal entity bounds in this mode; Paint Gun/Gel Gun coating and water/cleansing still work. Repulsion-coated props bounce using Minecraft travel, with a five-block first hop and preserved fall height on later landings. Propulsion/frictionless coatings retain sliding momentum without pushing through walls. Special More Gels coats continue using their native behavior. Held, fizzling, and tube-carried props do not receive the Minecraft coating movement response. Run `python src/test/game/run.py --settings --physics-off --compat` for the disabled-physics coating regression.
+
+Glacier 0.1.8 integration reads its cube weight and model collision profiles, keeps Air/Ascension gravity and Ice Pick frozen/zero-gravity/frictionless settings, and delegates Water/Wire Mesh pass-through rules to Glacier. Middleman's active bodies replace the duplicate Glacier model solver; disabling prop physics restores native Glacier behavior. Held tri-shot props use the true inverse entrance transform for targeting and range checks, with recovery following the directed portal cycle. The full native regression suite and hidden probes cover these integrations; see [the compatibility notes](docs/compatibility/glacier-0.1.8.md).
+
+Super buttons use low friction for physics props. Resting cubes move toward the shared center of the entire 2×2 button, including Glacier's cube super button. The assistance does not teleport props, catch fast-moving cubes, or change player friction. Run `python src/test/game/run.py --glacier --base-only` for Glacier without other add-ons, or `python src/test/game/run.py --settings --base-only` to verify the core button with PortalMod alone.
 
 ## License
 

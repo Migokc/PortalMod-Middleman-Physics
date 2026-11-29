@@ -40,6 +40,20 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 final class PhysicsProbe {
     public static void main(String[] args) throws ReflectiveOperationException, IOException {
         checkRuntimeClasspath(args);
+        java.util.Map<String,String> directed=new java.util.HashMap<>();
+        directed.put("a","b");directed.put("b","c");directed.put("c","a");
+        if(!CarryRouting.between(Collections.singletonList("a"),Collections.<String>emptyList(),directed::get).equals(Arrays.asList("b","c")))
+            throw new AssertionError("Directed carry recovery must follow the cycle instead of assuming reciprocal portals");
+        Vector3d buttonPosition=new Vector3d(.5,1,.5),buttonVelocity=Vector3d.field_186680_a;
+        for(int tick=0;tick<160;tick++) {
+            buttonVelocity=ButtonPhysics.align(buttonPosition,buttonVelocity,new Vector3d(1,0,1),new Vector3d(0,1,0));
+            buttonPosition=buttonPosition.func_178787_e(buttonVelocity.func_186678_a(.05));
+        }
+        if(Math.hypot(buttonPosition.field_72450_a-1,buttonPosition.field_72449_c-1)>.01)
+            throw new AssertionError("Button assistance must move toward the full 2x2 center");
+        Vector3d fast=new Vector3d(8,-2,0);
+        if(ButtonPhysics.align(buttonPosition,fast,new Vector3d(1,0,1),new Vector3d(0,1,0))!=fast)
+            throw new AssertionError("Button assistance must not pull fast-moving props");
         if (GelType.PROPULSION.rgb() != 0xff7a1a || GelType.REPULSION.rgb() != 0x2a8cff)
             throw new AssertionError("Coating colours must work without optional tube classes");
         LightShaftBatchProbe.check();

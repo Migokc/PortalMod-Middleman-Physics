@@ -41,6 +41,8 @@ final class SettingsGameProbe {
                     TestElementEntity cube=EntityInit.STORAGE_CUBE.get().func_200721_a(world);
                     cube.func_70107_b(pos.func_177958_n()+.5,pos.func_177956_o()+3,pos.func_177952_p()+.5);
                     require(PhysicsProps.supports(cube)==expected,"Prop registration ignored server setting");
+                    if(expected) ButtonPhysicsGameProbe.check(world,pos.func_177982_a(35,0,0));
+                    if(expected&&Boolean.getBoolean("sableprops.strictCore")) CorePropsGameProbe.check(world,pos.func_177982_a(60,15,0));
                     if (!expected) {
                         PropAccess coat = (PropAccess) cube;
                         coat.sableprops$applyGel(GelType.REPULSION, GelType.REPULSION.rgb());
@@ -73,6 +75,7 @@ final class SettingsGameProbe {
         }
         require(((PropAccess)cube).sableprops$active()==expected,"Rigid-body simulation ignored physics setting");
         require(ModSettings.physics(game.field_71441_e)==expected,"Client policy changed unexpectedly");
+        if(expected&&Boolean.getBoolean("sableprops.strictCore")) PehkuiModelGameProbe.checkCore(game);
         System.out.println("SETTINGS_GAME_PASS Forge menu, physics="+expected+", server/client policy, reload boundary, surfaces and gels");
         return true;
     }

@@ -367,15 +367,16 @@ public final class PropSimulation {
         TestElementEntity entity = prop.entity;
         double width = entity.func_213311_cf();
         double height = entity.func_213302_cg();
+        AxisAlignedBB desiredBox=PropGeometry.localBox(entity);
         Vector3d position = entity.func_213303_ch();
         Vector3d velocity = entity.func_213322_ci();
         Entity holder = entity.isPickedUp() ? entity.func_184187_bx() : null;
-        if (prop.body == null || Math.abs(width - prop.width) > 1e-4 || Math.abs(height - prop.height) > 1e-4) {
+        if (prop.body == null || Math.abs(width - prop.width) > 1e-4 || Math.abs(height - prop.height) > 1e-4 || !desiredBox.equals(prop.localBox)) {
             double oldHalfHeight = prop.halfHeight;
             prop.width = width;
             prop.height = height;
             prop.halfHeight = prop.height * .5;
-            prop.localBox = PropGeometry.localBox(entity);
+            prop.localBox = desiredBox;
             if (prop.body != null) {
                 double shift = prop.halfHeight - oldHalfHeight;
                 prop.body.resize(prop.localBox, shift);
@@ -394,6 +395,7 @@ public final class PropSimulation {
                     turret.getTipDirectionRight() ? 90 : -90);
             }
             prop.body = space.createProp(center(prop), prop.localBox, rotation, safeVelocity(velocity));
+            prop.body.entity=entity;
             prop.body.chair = PhysicsProps.CHAIR.equals(entity.func_200600_R().getRegistryName());
             prop.epoch++;
         } else if (holder == null && prop.holder != null) {
@@ -441,18 +443,22 @@ public final class PropSimulation {
         washIfWet(prop);
         MoreGelsAdhesion.releaseNative(entity);
         boolean stuck = PropGravity.stuck(entity);
-        boolean free = holder == null && !entity.isFizzling() && !stuck;
+        boolean frozen=GlacierPhysics.frozen(entity);
+        prop.body.physicalProperties(GlacierPhysics.weight(entity),GlacierPhysics.air(entity),frozen);
+        boolean free = holder == null && !entity.isFizzling() && !stuck && !frozen;
         prop.body.free(free);
         prop.body.canTopple(free && entity instanceof TurretEntity && ((TurretEntity) entity).getState().isStanding());
         prop.body.limitPropulsion = free && GelHelper.present(level);
-        space.material(prop.body, free ? MoreGelsCoat.physics(entity,prop.access.sableprops$coating().gel) : GelType.NONE);
+        GelType material=free?MoreGelsCoat.physics(entity,prop.access.sableprops$coating().gel):GelType.NONE;
+        if(free&&material==GelType.NONE&&GlacierPhysics.frictionless(entity)) material=GelType.FRICTIONLESS;
+        space.material(prop.body,material);
         if (holder == null) {
             resetCarry(prop);
         }
         if (entity.isFizzling() && holder == null) {
             prop.body.velocity(safeVelocity(velocity));
         }
-        PropGravity.apply(prop.body, entity, holder != null || entity.isFizzling(), stuck);
+        PropGravity.apply(prop.body, entity, holder != null || entity.isFizzling() || frozen, stuck);
         prop.adhesionGravity=free?MoreGelsAdhesion.find(level,entity,prop.body.center(),
             bounds(prop,prop.body.center(),prop.body.rotation()),direction->support(prop,direction),prop.adhesionGravity):null;
         if(prop.adhesionGravity!=null) prop.body.gravity(prop.adhesionGravity,1);
@@ -467,6 +473,9 @@ public final class PropSimulation {
         prop.tipRequested = false;
         if (free && MoreGelsMetal.available()) {
             applySculptureMetalPull(prop);
+        }
+        if (free && prop.access.sableprops$coating().gel != GelType.REPULSION) {
+            ButtonPhysics.assist(level,prop.body,bounds(prop,prop.body.center(),prop.body.rotation()));
         }
     }
 
@@ -707,7 +716,7 @@ public final class PropSimulation {
             sableprops$debug("aim blocked by holderPortalOrigin=" + prop.holderPortalOrigin);
         }
         prop.carryPath.clear();
-        prop.carryPath.addAll(CarryRouting.between(prop.carryRoute, prop.carryAimRoute, entry -> entry.getOtherPortal().get()));
+        prop.carryPath.addAll(CarryRouting.between(prop.carryRoute, prop.carryAimRoute, entry -> entry.getOtherPortal().orElse(null)));
     }
 
     private static void updateCarryRange(Prop prop, Entity holder) {
@@ -771,6 +780,12 @@ public final class PropSimulation {
             return center;
         }
         PortalEntity entry = carryEntrance(prop);
+        if(entry!=null&&prop.carryPath.size()>1&&prop.carryPath.size()>prop.carryAimRoute.size()
+            &&entry.getOtherPortal().flatMap(PortalEntity::getOtherPortal).orElse(null)!=entry) {
+            Vector3d normal=PropPortals.normal(entry);
+            Vector3d waypoint=entry.func_174813_aQ().func_189972_c();
+            return waypoint.func_178788_d(normal.func_186678_a(PropPortals.depth(entry,waypoint)+.6));
+        }
         PortalEntity portal = entry == null ? prop.exit : entry;
         if (portal == null || !prop.recoveringCarry) {
             return target;
@@ -1084,7 +1099,9 @@ public final class PropSimulation {
         Map<AxisAlignedBB, NativeSpace.Body> updated = new HashMap<>();
         for (AxisAlignedBB box : shape) {
             if (box.func_216364_b() > 1e-5 && box.func_216360_c() > 1e-5 && box.func_216362_d() > 1e-5) {
-                updated.put(box, space.createTerrain(box, block));
+                NativeSpace.Body body=space.createTerrain(box, block);
+                if(state.func_177230_c() instanceof SuperButtonBlock) space.friction(body,.02f);
+                updated.put(box, body);
             }
         }
         terrain.put(block, updated);

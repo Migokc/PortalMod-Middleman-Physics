@@ -370,6 +370,10 @@ final class NativeSpace implements AutoCloseable {
         }
     }
 
+    void friction(Body body,float friction) {
+        Box3D.b3Shape_SetSurfaceMaterial(body.shapeId,Box3D.b3Shape_GetSurfaceMaterial(body.shapeId).friction(friction));
+    }
+
     private void considerImpact(Body body, Body other, Vector3d normal) {
         if (!body.dynamic || !body.free) {
             return;
@@ -518,6 +522,8 @@ final class NativeSpace implements AutoCloseable {
 
     private boolean collides(int bodyShape, int otherShape, b3Pos point, b3Vec3 normal, int sign) {
         Terrain terrain = terrainShapes.get(otherShape);
+        Body actor=bodies.get(bodyShape);
+        if(terrain!=null&&actor!=null&&actor.entity!=null&&GlacierPhysics.passes(actor.entity,terrain.cell)) return false;
         Set<BlockPos> openings = portalOpenings.get(bodyShape);
         Set<Integer> ignored = ignoredProxies.get(bodyShape);
         Body other = bodies.get(otherShape);
@@ -668,6 +674,10 @@ final class NativeSpace implements AutoCloseable {
         private BlockPos panelOwner;
         private BlockPos linkedOwner;
         private boolean free = true;
+        net.minecraft.entity.Entity entity;
+        private boolean frozen;
+        private double physicalDensity=Double.NaN;
+        private float baseDrag=PROP_DRAG;
         boolean chair;
         private boolean canTopple;
         private TurretImpact turretImpact;
@@ -697,6 +707,22 @@ final class NativeSpace implements AutoCloseable {
 
         GelType material() {
             return material;
+        }
+
+        Vector3d up() { return gravityUp; }
+
+        void physicalProperties(double weight,boolean air,boolean freeze) {
+            if(weight>0) {
+                double volume=hullBounds.func_216364_b()*hullBounds.func_216360_c()*hullBounds.func_216362_d();
+                double density=.512*weight/Math.max(1e-6,volume);
+                if(Math.abs(density-physicalDensity)>1e-5||Double.isNaN(physicalDensity)) {
+                    Box3D.b3Shape_SetDensity(shapeId,(float)density,true);physicalDensity=density;
+                }
+            }
+            float drag=air?.0015f:PROP_DRAG;
+            if(baseDrag!=drag) {baseDrag=drag;updateDrag();}
+            if(frozen!=freeze) {frozen=freeze;Box3D.b3Body_SetType(id,freeze?Box3D.b3_staticBody:Box3D.b3_dynamicBody);}
+            if(freeze) {setVelocity(Vector3d.field_186680_a);spin(Vector3d.field_186680_a);}
         }
 
         void free(boolean free) {
@@ -861,7 +887,7 @@ final class NativeSpace implements AutoCloseable {
         }
 
         private void updateDrag() {
-            Box3D.b3Body_SetLinearDamping(id, material == GelType.NONE && !elasticFlight ? PROP_DRAG : 0f);
+            Box3D.b3Body_SetLinearDamping(id, material == GelType.NONE && !elasticFlight ? baseDrag : 0f);
         }
 
         int shape() {

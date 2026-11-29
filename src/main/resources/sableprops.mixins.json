@@ -6,6 +6,9 @@
   "compatibilityLevel": "JAVA_8",
   "mixins": [
     "GlacierPoseScopeMixin",
+    "GlacierModelPhysicsMixin",
+    "GlacierAirPhysicsMixin",
+    "GlacierAdhesionPhysicsMixin",
     "SculptureMovementMixin",
     "SculptureCrouchEdgeMixin",
     "FrankenTurretPhysicsMixin",

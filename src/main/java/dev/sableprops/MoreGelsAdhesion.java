@@ -27,10 +27,13 @@ public final class MoreGelsAdhesion {
         if(data.func_74767_n("moregels:cube_stuck")) call(UNSTICK,entity);
         if(data.func_74767_n("moregels:coat_stuck")) call(UNCOAT,entity,data);
     }
-    private static boolean adhesive(BlockState state) {return Boolean.TRUE.equals(call(ADHESIVE,state));}
+    private static boolean adhesive(BlockState state) {
+        return state!=null&&(Boolean.TRUE.equals(call(ADHESIVE,state))
+            || "glacier:adhesion_gel".equals(String.valueOf(state.func_177230_c().getRegistryName())));
+    }
     static Direction find(World world,LivingEntity entity,Vector3d pivot,AxisAlignedBB hull,
         ToDoubleFunction<Vector3d> support,Direction preferred) {
-        if(!AddonSupport.loaded("moregels")||ADHESIVE==null) return null;
+        if(!AddonSupport.loaded("moregels")&&!AddonSupport.loaded("glacier")) return null;
         Object coat=call(COAT,entity);
         boolean coated=coat instanceof Block && adhesive(((Block)coat).func_176223_P());
         Contact best=new Contact(pivot,hull,support,preferred);

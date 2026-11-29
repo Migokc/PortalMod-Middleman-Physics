@@ -12,6 +12,7 @@ import net.minecraft.util.math.vector.Vector3d;
 import net.minecraft.world.World;
 import net.portalmod.common.sorted.portal.PortalEntity;
 import net.portalmod.core.math.Vec3;
+import net.portalmod.core.math.Mat4;
 
 public final class CarryRouting {
     public static final double MAX_DISTANCE = 4.0;
@@ -36,24 +37,37 @@ public final class CarryRouting {
 
     static Vector3d unfold(Vector3d point, List<PortalEntity> route) {
         for (int i = route.size() - 1; i >= 0; i--) {
-            PortalEntity exit = route.get(i).getOtherPortal().orElse(null);
-            if (exit == null) {
+            point=inversePoint(route.get(i),point);
+            if (point == null) {
                 return null;
             }
-            point = exit.teleportPoint(new Vec3(point)).to3d();
         }
         return point;
+    }
+
+    private static Vector3d inversePoint(PortalEntity entry,Vector3d point) {
+        PortalEntity exit=entry.getOtherPortal().orElse(null);
+        if(exit==null) return null;
+        Mat4 inverse=PortalEntity.getPortalToPortalMatrix(entry,exit);
+        return inverse.invert()?new Vec3(point).transform(inverse).to3d():null;
+    }
+
+    private static Vector3d inverseVector(PortalEntity entry,Vector3d vector) {
+        PortalEntity exit=entry.getOtherPortal().orElse(null);
+        if(exit==null) return vector;
+        Mat4 inverse=PortalEntity.getPortalToPortalRotationMatrix(entry,exit);
+        return inverse.invert()?new Vec3(vector).transform(inverse).to3d():vector;
     }
 
     static double separatingSpeed(Vector3d eye, Vector3d body, Vector3d holderVelocity, Vector3d bodyVelocity,
         List<PortalEntity> route) {
         for (int i = route.size() - 1; i >= 0; i--) {
-            PortalEntity exit = route.get(i).getOtherPortal().orElse(null);
-            if (exit == null) {
+            PortalEntity entry=route.get(i);
+            body=inversePoint(entry,body);
+            if (body == null) {
                 return 0;
             }
-            body = exit.teleportPoint(new Vec3(body)).to3d();
-            bodyVelocity = exit.teleportVector(new Vec3(bodyVelocity)).to3d();
+            bodyVelocity=inverseVector(entry,bodyVelocity);
         }
         return bodyVelocity.func_178788_d(holderVelocity).func_72430_b(body.func_178788_d(eye).func_72432_b());
     }
@@ -144,11 +158,33 @@ public final class CarryRouting {
             common++;
         }
         List<T> path = new ArrayList<>();
-        for (int i = bodyRoute.size() - 1; i >= common; i--) {
-            path.add(linked.apply(bodyRoute.get(i)));
+        if(common<bodyRoute.size()) {
+            List<T> reverse=directedPath(linked.apply(bodyRoute.get(bodyRoute.size()-1)),bodyRoute.get(common),linked);
+            if(reverse!=null) path.addAll(reverse);
+            else for (int i = bodyRoute.size() - 1; i >= common; i--) {
+                T entry=bodyRoute.get(i),exit=linked.apply(entry);
+                List<T> edge=directedPath(exit,entry,linked);
+                if(edge==null) path.add(exit);else path.addAll(edge);
+            }
         }
         path.addAll(aimRoute.subList(common, aimRoute.size()));
         return path;
+    }
+
+    private static <T> List<T> directedPath(T from,T to,UnaryOperator<T> linked) {
+        List<T> path=new ArrayList<>();
+        while(from!=null&&!from.equals(to)&&!path.contains(from)&&path.size()<MAX_PORTALS) {
+            path.add(from);from=linked.apply(from);
+        }
+        return from!=null&&from.equals(to)?path:null;
+    }
+
+    public static void moveHolderThrough(List<PortalEntity> route,PortalEntity entry,PortalEntity exit) {
+        if(!route.isEmpty()&&route.get(0).equals(entry)) route.remove(0);
+        else {
+            List<PortalEntity> reverse=directedPath(exit,entry,p->p.getOtherPortal().orElse(null));
+            if(reverse==null) route.add(0,exit);else route.addAll(0,reverse);
+        }
     }
 
     public static <T> boolean pullsBackThrough(List<T> previous, List<T> aimed, List<T> extended) {
@@ -167,11 +203,7 @@ public final class CarryRouting {
     }
 
     static <T> void movePropThrough(List<T> route, T entry, T exit) {
-        int last = route.size() - 1;
-        if (last >= 0 && route.get(last).equals(exit)) {
-            route.remove(last);
-        } else {
-            route.add(entry);
-        }
+        int previous=route.lastIndexOf(exit);
+        if(previous>=0) route.subList(previous,route.size()).clear();else route.add(entry);
     }
 }
