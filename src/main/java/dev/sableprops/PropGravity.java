@@ -48,8 +48,8 @@ public final class PropGravity {
     }
 
     private static final class MoreGels {
-        private static final Method DIRECTION = method("net.moregels.common.gravity.Gravity", "direction");
-        private static final Method STRENGTH = method("net.moregels.common.gravity.Gravity", "strength");
+        private static final Method DIRECTION = MoreGelsApi.method("gravityOf", "net.moregels.common.gravity.Gravity", "direction", LivingEntity.class);
+        private static final Method STRENGTH = MoreGelsApi.method("gravityStrength", "net.moregels.common.gravity.Gravity", "strength", LivingEntity.class);
 
         static Direction direction(LivingEntity entity) {
             return (Direction) call(DIRECTION, entity, Direction.DOWN);
@@ -58,14 +58,6 @@ public final class PropGravity {
         static float strength(LivingEntity entity) {
             float value = ((Number) call(STRENGTH, entity, 1)).floatValue();
             return Float.isFinite(value) ? Math.max(0, value) : 1;
-        }
-
-        private static Method method(String owner, String name) {
-            try {
-                return Class.forName(owner).getMethod(name, LivingEntity.class);
-            } catch (ReflectiveOperationException | LinkageError unavailable) {
-                return null;
-            }
         }
 
         private static Object call(Method method, LivingEntity entity, Object fallback) {

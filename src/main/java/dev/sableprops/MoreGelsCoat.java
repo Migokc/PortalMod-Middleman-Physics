@@ -7,12 +7,12 @@ import net.minecraft.entity.Entity;
 
 /** Presents More Gels prop coats through the prop-skin recolor pipeline. */
 public final class MoreGelsCoat {
-    private static final Method COAT = method("net.moregels.common.coat.GelCoats", "get", Entity.class);
-    private static final Method WASH = method("net.moregels.common.coat.GelCoats", "wash", Entity.class);
-    private static final Method MIX_OF = method("net.moregels.common.coat.GelCoats", "mixOf", Entity.class);
+    private static final Method COAT = MoreGelsApi.method("coatOf", "net.moregels.common.coat.GelCoats", "get", Entity.class);
+    private static final Method WASH = MoreGelsApi.method("wash", "net.moregels.common.coat.GelCoats", "wash", Entity.class);
+    private static final Method MIX_OF = MoreGelsApi.method("mixOf", "net.moregels.common.coat.GelCoats", "mixOf", Entity.class);
     private static final Method MIX_PLAIN = method("net.moregels.common.mix.GelMix", "plain");
     private static final Method MIX_COLOUR = method("net.moregels.common.mix.GelMix", "colour");
-    private static final Method COLOUR_OF = method("net.moregels.common.mix.GelMix", "colourOf", Block.class);
+    private static final Method COLOUR_OF = MoreGelsApi.method("gelColour", "net.moregels.common.mix.GelMix", "colourOf", Block.class);
 
     private MoreGelsCoat() {
     }

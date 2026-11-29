@@ -16,8 +16,8 @@ import net.portalmod.common.sorted.gel.AbstractGelBlock;
 
 /** More Gels supplies the traits/coats; physics props supply their own surface gravity. */
 public final class MoreGelsAdhesion {
-    private static final Method ADHESIVE=method("net.moregels.common.GelTraits","isAdhesive",BlockState.class);
-    private static final Method COAT=method("net.moregels.common.coat.GelCoats","get",Entity.class);
+    private static final Method ADHESIVE=MoreGelsApi.method("isAdhesive","net.moregels.common.GelTraits","isAdhesive",BlockState.class);
+    private static final Method COAT=MoreGelsApi.method("coatOf","net.moregels.common.coat.GelCoats","get",Entity.class);
     private static final Method UNSTICK=method("net.moregels.common.CubeAdhesion","unstick",LivingEntity.class);
     private static final Method UNCOAT=method("net.moregels.common.coat.CoatBehaviours","unstick",LivingEntity.class,CompoundNBT.class);
     private MoreGelsAdhesion() {}
