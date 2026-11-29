@@ -31,7 +31,7 @@ public final class ModSettings {
         PORTAL_PROFILER=client.comment("Show per-view CPU/GPU timings on F3 and periodically in the log. Diagnostics only; normally leave off.").define("portalProfiler",false);
         CLIENT=client.build();
         ForgeConfigSpec.Builder common=new ForgeConfigSpec.Builder();
-        PHYSICS_PROPS=common.comment("Enable rigid-body props and their physics/coating compatibility. Applies on the next world/server start; surface collisions and gels stay enabled.").worldRestart().define("physicsProps",true);
+        PHYSICS_PROPS=common.comment("Enable rigid-body prop physics. Applies on the next world/server start; coatings, gel properties, surface collisions and gels stay enabled.").worldRestart().define("physicsProps",true);
         COMMON=common.build();
     }
     private ModSettings() {}

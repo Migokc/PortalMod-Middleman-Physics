@@ -40,7 +40,12 @@ public final class PhysicsProps {
     }
 
     public static boolean supports(Entity entity) {
-        if (!(entity instanceof TestElementEntity) || !ModSettings.physics(entity.field_70170_p)) {
+        return coatable(entity) && ModSettings.physics(entity.field_70170_p);
+    }
+
+    /** Prop identity is independent of the optional rigid-body simulation. */
+    public static boolean coatable(Entity entity) {
+        if (!(entity instanceof TestElementEntity)) {
             return false;
         }
         ResourceLocation id = entity.func_200600_R().getRegistryName();

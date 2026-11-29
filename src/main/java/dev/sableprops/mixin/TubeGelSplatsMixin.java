@@ -4,8 +4,7 @@ import dev.sableprops.GelType;
 import dev.sableprops.PanelGel;
 import dev.sableprops.PhysicsProps;
 import dev.sableprops.PropAccess;
-import dev.sableprops.PropGeometry;
-import dev.sableprops.PropPose;
+import dev.sableprops.PropCoatings;
 import dev.sableprops.TubeGelWorld;
 import java.util.ArrayList;
 import java.util.List;
@@ -124,15 +123,10 @@ abstract class TubeGelSplatsMixin {
             area = area.func_111270_a(cell);
         }
         for (TurretEntity turret : world.func_175647_a(TurretEntity.class, area.func_186662_g(1.5),
-            entity -> PhysicsProps.active(entity) && entity.func_70089_S() && !entity.isFizzling())) {
+            entity -> PhysicsProps.coatable(entity) && entity.func_70089_S() && !entity.isFizzling())) {
             PropAccess access = (PropAccess) turret;
-            PropPose pose = access.sableprops$renderPose(1);
-            if (pose != null) {
-                Vector3d pivot = PropGeometry.pivot(turret, pose);
-                AxisAlignedBB box = PropGeometry.localBox(turret);
-                if (footprint.stream().anyMatch(cell -> PropGeometry.overlaps(box, pivot, pose.rotation, cell))) {
-                    access.sableprops$applyGel(gel, colour.rgb);
-                }
+            if (footprint.stream().anyMatch(cell -> PropCoatings.overlaps(turret, cell))) {
+                access.sableprops$applyGel(gel, colour.rgb);
             }
         }
         return coats;

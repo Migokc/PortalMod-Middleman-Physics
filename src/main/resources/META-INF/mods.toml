@@ -4,8 +4,9 @@ license="All Rights Reserved"
 
 [[mods]]
 modId="sableprops"
-version="0.15.64"
+version="0.15.66"
 displayName="PortalMod: Middleman & Physics"
+logoFile="pack.png"
 description='''PortalMod compatibility, optional prop physics and portal rendering optimizations for Forge 1.16.5.'''
 
 [[dependencies.sableprops]]

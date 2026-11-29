@@ -54,6 +54,8 @@ final class SettingsGameProbe {
                             "Physics-off coating did not survive NBT reload");
                         coat.sableprops$washGelFromTube();
                         require(coat.sableprops$coating().gel == GelType.NONE, "Tube water did not wash physics-off coating");
+                        VanillaCoatingGameProbe.check(world,pos.func_177982_a(30,0,0));
+                        coat.sableprops$applyGel(GelType.PROPULSION,GelType.PROPULSION.rgb());
                     }
                     world.func_217376_c(cube);
                     entity.complete(cube);
@@ -63,6 +65,12 @@ final class SettingsGameProbe {
         }
         if(!entity.isDone()||++wait<12) return false;
         TestElementEntity cube=entity.get();
+        if(!expected) {
+            net.minecraft.entity.Entity replica=game.field_71441_e.func_73045_a(cube.func_145782_y());
+            if(replica==null && wait<120) return false;
+            require(replica instanceof PropAccess && ((PropAccess)replica).sableprops$coating().gel==GelType.PROPULSION,
+                "Physics-off coating did not synchronize to the client renderer");
+        }
         require(((PropAccess)cube).sableprops$active()==expected,"Rigid-body simulation ignored physics setting");
         require(ModSettings.physics(game.field_71441_e)==expected,"Client policy changed unexpectedly");
         System.out.println("SETTINGS_GAME_PASS Forge menu, physics="+expected+", server/client policy, reload boundary, surfaces and gels");

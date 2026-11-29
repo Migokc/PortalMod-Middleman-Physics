@@ -19,7 +19,7 @@ abstract class MoreGelsCoatLayerMixin {
     private void sableprops$skipNativeCoat(MatrixStack matrix, IRenderTypeBuffer buffers, int light,
         Entity entity, float limbSwing, float limbSwingAmount, float partialTicks, float ageInTicks,
         float netHeadYaw, float headPitch, CallbackInfo info) {
-        if (entity instanceof PropAccess && dev.sableprops.PhysicsProps.supports(entity)) {
+        if (entity instanceof PropAccess && dev.sableprops.PhysicsProps.coatable(entity)) {
             info.cancel();
         }
     }

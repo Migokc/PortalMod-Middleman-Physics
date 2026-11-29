@@ -1,6 +1,5 @@
 package dev.sableprops;
 
-import net.mcreator.portalmodmod.block.TubeGel;
 import net.minecraft.block.Block;
 import net.minecraft.util.ResourceLocation;
 import net.portalmod.common.sorted.gel.PropulsionGelBlock;
@@ -16,8 +15,8 @@ public enum GelType {
 
     /** The canonical colour our own coating uses for this gel, as the tube paints it. */
     public int rgb() {
-        return this == PROPULSION ? TubeGel.Colour.PROPULSION.rgb
-            : this == REPULSION ? TubeGel.Colour.REPULSION.rgb : 0xffffff;
+        // Canonical tube colours, kept here so coatings also work without the tube add-on.
+        return this == PROPULSION ? 0xff7a1a : this == REPULSION ? 0x2a8cff : 0xffffff;
     }
 
     public static GelType surface(Block block) {

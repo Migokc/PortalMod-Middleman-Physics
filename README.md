@@ -48,7 +48,7 @@ python build.py
 
 
 
-The output is `build/libs/sableprops-0.15.64.jar`. Use `--launcher` or `--instance` to select another SKlauncher directory or instance. Install the same version in `mods` on the client and server.
+The output is `build/libs/sableprops-0.15.66.jar`. Use `--launcher` or `--instance` to select another SKlauncher directory or instance. Install the same version in `mods` on the client and server.
 
 
 
@@ -209,6 +209,8 @@ The **PortalMod Mod Raycast** switch controls both receiving beam light and inte
 Raycast receivers use PortalMod Mod's cached shaft/cone overlays. Their base models retain the same vertex count with Raycast on or off; base-model drawing does not rescan emitters or trace lighting per vertex. Ordinary world lighting, AO, and textures retain their usual rendering path. Static receiver updates preserve native light mesh identities; movement and settings changes still invalidate the affected caches.
 
 PortalMod 1.3.2 is the minimum runtime version; newer versions are allowed without version-specific adapters. Validation and compilation currently target 1.3.2. Its native multiplayer gel reporting replaces the old whole-tick propulsion workaround; custom panel/Sculpture bounce reports are likewise restricted to the local player. The build and hidden-client runner select the 1.3.2 core explicitly and exclude stale core copies. Run `python src/test/game/run.py --migration --compat` to check the updated core, packet ownership, solid portal shader/VBO, installed skin mixins, portal preparation, add-on surfaces, and raycast receivers in an isolated client.
+
+Turning off **Physics props** disables rigid-body simulation while keeping prop coatings, their texture overlay, NBT persistence, and linked-cube synchronization. Vacuum impacts and turret splashes use the normal entity bounds in this mode; Paint Gun/Gel Gun coating and water/cleansing still work. Repulsion-coated props bounce using Minecraft travel, with a five-block first hop and preserved fall height on later landings. Propulsion/frictionless coatings retain sliding momentum without pushing through walls. Special More Gels coats continue using their native behavior. Held, fizzling, and tube-carried props do not receive the Minecraft coating movement response. Run `python src/test/game/run.py --settings --physics-off --compat` for the disabled-physics coating regression.
 
 ## License
 

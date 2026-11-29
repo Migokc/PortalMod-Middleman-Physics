@@ -28,6 +28,18 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(value = LivingEntity.class, remap = false)
 abstract class LivingEntityMixin {
+    @Unique private dev.sableprops.VanillaPropGels.Motion sableprops$vanillaCoatMotion;
+
+    @Inject(method = "func_213352_e", at = @At("HEAD"))
+    private void sableprops$startCoatedTravel(Vector3d input, CallbackInfo info) {
+        sableprops$vanillaCoatMotion = dev.sableprops.VanillaPropGels.begin((LivingEntity) (Object) this);
+    }
+
+    @Inject(method = "func_213352_e", at = @At("RETURN"))
+    private void sableprops$finishCoatedTravel(Vector3d input, CallbackInfo info) {
+        dev.sableprops.VanillaPropGels.finish((LivingEntity) (Object) this, sableprops$vanillaCoatMotion);
+        sableprops$vanillaCoatMotion = null;
+    }
     @Unique private Vector3d sableprops$rampNormal;
     @Unique private Vector3d sableprops$rampStart;
     @Unique private Vector3d sableprops$rampMotion;

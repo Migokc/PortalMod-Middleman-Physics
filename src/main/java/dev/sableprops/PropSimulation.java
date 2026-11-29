@@ -72,12 +72,12 @@ public final class PropSimulation {
 
     @SubscribeEvent
     public static void onJoin(EntityJoinWorldEvent event) {
+        if (event.getWorld() instanceof ServerWorld && PhysicsProps.coatable(event.getEntity()) && AddonSupport.apertureProps()) {
+            LinkedGelCoatings.onJoin(event.getEntity(), (ServerWorld) event.getWorld());
+        }
         if (event.getWorld() instanceof ServerWorld && PhysicsProps.supports(event.getEntity())) {
             TestElementEntity entity = (TestElementEntity) event.getEntity();
             ServerWorld world = (ServerWorld) event.getWorld();
-            if (AddonSupport.apertureProps()) {
-                LinkedGelCoatings.onJoin(entity, world);
-            }
             LEVELS.computeIfAbsent(world, PropSimulation::new).props.putIfAbsent(entity, new Prop(entity));
         }
     }

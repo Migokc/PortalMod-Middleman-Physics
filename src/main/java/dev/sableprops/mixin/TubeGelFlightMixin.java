@@ -5,8 +5,7 @@ import dev.sableprops.MoreGelsCoat;
 import dev.sableprops.PanelGel;
 import dev.sableprops.PhysicsProps;
 import dev.sableprops.PropAccess;
-import dev.sableprops.PropGeometry;
-import dev.sableprops.PropPose;
+import dev.sableprops.PropCoatings;
 import dev.sableprops.TubeGelWorld;
 import java.util.Iterator;
 import java.util.Optional;
@@ -91,21 +90,17 @@ abstract class TubeGelFlightMixin {
             return hit;
         }
         for (TestElementEntity prop : world.func_175647_a(TestElementEntity.class, new AxisAlignedBB(start, end).func_186662_g(1.5),
-            entity -> PhysicsProps.active(entity) && entity.func_70089_S() && !entity.isFizzling())) {
+            entity -> PhysicsProps.coatable(entity) && entity.func_70089_S() && !entity.isFizzling())) {
             PropAccess access = (PropAccess) prop;
             if (washing && access.sableprops$coating().gel == GelType.NONE && !MoreGelsCoat.coated(prop)) {
                 continue;
             }
-            PropPose pose = access.sableprops$renderPose(1);
-            if (pose != null) {
-                Optional<Vector3d> contact = PropGeometry.clip(PropGeometry.localBox(prop), PropGeometry.pivot(prop, pose),
-                    pose.rotation, start, end);
-                if (contact.isPresent()) {
-                    double fraction = start.func_72438_d(contact.get()) / length;
-                    if (fraction < best) {
-                        best = fraction;
-                        hit = new Hit(fraction, prop.func_145782_y(), 0, 0, SABLEPROPS_PROP_HIT);
-                    }
+            Optional<Vector3d> contact = PropCoatings.clip(prop, start, end);
+            if (contact.isPresent()) {
+                double fraction = start.func_72438_d(contact.get()) / length;
+                if (fraction < best) {
+                    best = fraction;
+                    hit = new Hit(fraction, prop.func_145782_y(), 0, 0, SABLEPROPS_PROP_HIT);
                 }
             }
         }
@@ -135,7 +130,7 @@ abstract class TubeGelFlightMixin {
         World world = ((TubeGelWorld) surroundings).sableprops$world();
         if (!world.field_72995_K) {
             Entity entity = world.func_73045_a(hit.x);
-            if (PhysicsProps.active(entity)) {
+            if (PhysicsProps.coatable(entity)) {
                 PropAccess access = (PropAccess) entity;
                 if (parcel.style.colour.water()) {
                     access.sableprops$washGelFromTube();

@@ -103,7 +103,6 @@ public final class MoreGelsCoat {
     }
 
     public static GelCoating coating(Entity entity, GelCoating own) {
-        if(!ModSettings.physics(entity.field_70170_p)) return own;
         if (own.gel != GelType.NONE || !AddonSupport.loaded("moregels")) {
             return own;
         }

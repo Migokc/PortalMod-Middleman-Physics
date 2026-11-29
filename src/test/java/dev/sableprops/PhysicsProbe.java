@@ -40,6 +40,8 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 final class PhysicsProbe {
     public static void main(String[] args) throws ReflectiveOperationException, IOException {
         checkRuntimeClasspath(args);
+        if (GelType.PROPULSION.rgb() != 0xff7a1a || GelType.REPULSION.rgb() != 0x2a8cff)
+            throw new AssertionError("Coating colours must work without optional tube classes");
         LightShaftBatchProbe.check();
         ShadowGeometryProbe.check();
         checkSculptureCoatingCollision();

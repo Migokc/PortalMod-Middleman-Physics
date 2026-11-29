@@ -62,6 +62,9 @@ abstract class TestElementMixin implements PropAccess {
     @Inject(method = "func_70071_h_", at = @At("RETURN"))
     private void sableprops$sampleClientPose(CallbackInfo info) {
         TestElementEntity entity = sableprops$self();
+        if (!entity.field_70170_p.field_72995_K && !PhysicsProps.active(entity) && entity.func_70090_H()) {
+            sableprops$washGel();
+        }
         if(!dev.sableprops.ModSettings.physics(entity.field_70170_p)) {
             sableprops$previousPose=sableprops$currentPose=null; return;
         }
@@ -71,9 +74,6 @@ abstract class TestElementMixin implements PropAccess {
                 org.apache.logging.log4j.LogManager.getLogger("SablePropsCarry").info("[SPcarry] postReleaseTick"
                     + sableprops$releaseWatch + ": vel=" + entity.func_213322_ci()
                     + " passenger=" + entity.func_184218_aH() + " pos=" + entity.func_213303_ch());
-            }
-            if (!PhysicsProps.active(entity) && entity.func_70090_H()) {
-                sableprops$washGel();
             }
             return;
         }
@@ -200,8 +200,7 @@ abstract class TestElementMixin implements PropAccess {
 
     @Inject(method = "func_213281_b", at = @At("RETURN"))
     private void sableprops$savePose(CompoundNBT nbt, CallbackInfo info) {
-        GelCoating coating = dev.sableprops.ModSettings.physics(sableprops$self().field_70170_p)?sableprops$coating()
-            : GelCoating.decode(sableprops$self().func_184212_Q().func_187225_a(SABLEPROPS_COATING));
+        GelCoating coating = sableprops$coating();
         if (coating.gel != GelType.NONE) {
             nbt.func_218657_a(SABLEPROPS_GEL, coating.encode());
         }
@@ -289,7 +288,6 @@ abstract class TestElementMixin implements PropAccess {
 
     @Override
     public GelCoating sableprops$coating() {
-        if(!dev.sableprops.ModSettings.physics(sableprops$self().field_70170_p)) return GelCoating.EMPTY;
         if (!sableprops$dataReady) {
             return sableprops$gel;
         }
@@ -304,7 +302,7 @@ abstract class TestElementMixin implements PropAccess {
     @Override
     public void sableprops$applyGel(GelType gel, int rgb) {
         TestElementEntity entity = sableprops$self();
-        if (entity.field_70170_p.field_72995_K || !PhysicsProps.supports(entity) || entity.isFizzling()) {
+        if (entity.field_70170_p.field_72995_K || !PhysicsProps.coatable(entity) || entity.isFizzling()) {
             return;
         }
         long tick = entity.field_70170_p.func_82737_E();
@@ -352,6 +350,7 @@ abstract class TestElementMixin implements PropAccess {
         TestElementEntity entity = sableprops$self();
         GelCoating previous = sableprops$coating();
         sableprops$lastSplat = entity.field_70170_p.func_82737_E();
+        if (previous.gel != coating.gel || previous.seed != coating.seed) dev.sableprops.VanillaPropGels.reset(entity);
         entity.func_184212_Q().func_187227_b(SABLEPROPS_COATING,
             coating.gel == GelType.NONE ? new CompoundNBT() : coating.encode());
         if (!entity.field_70170_p.field_72995_K && (previous.gel != coating.gel || previous.rgb != coating.rgb)) {

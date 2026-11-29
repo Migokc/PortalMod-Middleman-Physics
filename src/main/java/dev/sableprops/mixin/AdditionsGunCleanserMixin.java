@@ -15,5 +15,9 @@ abstract class AdditionsGunCleanserMixin {
     @Inject(method="applyGelToEntity",at=@At("HEAD"),cancellable=true)
     private void sableprops$washProp(Entity entity,Block gel,CallbackInfo info) {
         if(entity instanceof PropAccess&&GunGel.cleanser(gel)) {GunGel.wash(entity);info.cancel();}
+        else if(entity instanceof PropAccess) {
+            dev.sableprops.GelType type=dev.sableprops.GelType.surface(gel);
+            if(type!=dev.sableprops.GelType.NONE) ((PropAccess)entity).sableprops$applyGel(type,type.rgb());
+        }
     }
 }
