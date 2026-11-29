@@ -48,7 +48,7 @@ python build.py
 
 
 
-The output is `build/libs/sableprops-0.15.66.jar`. Use `--launcher` or `--instance` to select another SKlauncher directory or instance. Install the same version in `mods` on the client and server.
+The output is `build/libs/sableprops-0.15.67.jar`. Use `--launcher` or `--instance` to select another SKlauncher directory or instance. Install the same version in `mods` on the client and server.
 
 
 
@@ -214,4 +214,4 @@ Turning off **Physics props** disables rigid-body simulation while keeping prop 
 
 ## License
 
-All Rights Reserved; see [LICENSE](LICENSE). Box3D4j license and notice files are included in the built jar. Minecraft, Forge, PortalMod, and supported add-ons are separate projects.
+This project's original code and assets use the MIT License; see [LICENSE](LICENSE). The built jar includes this license alongside the Box3D4j/Box3D/JavaCPP license and notice files. Third-party components retain their respective licenses. Minecraft, Forge, PortalMod, and supported add-ons are separate projects and are not relicensed by this project.

@@ -15,7 +15,7 @@ from piston_assets import package_piston
 ROOT = Path(__file__).resolve().parent
 FORGE = '1.16.5-36.2.34'
 MCP = '1.16.5-20210115.111550'
-ARTIFACT = ROOT / 'build/libs/sableprops-0.15.66.jar'
+ARTIFACT = ROOT / 'build/libs/sableprops-0.15.67.jar'
 PORTALMOD_VERSION = '1.3.2'
 BOX3D_VERSION = 'git-3362633-1.0.4-double'
 BOX3D_HASH = 'bab4299ec1ef345c7bac88854159233b92b8d20c12df2defaefe70b5e985d22b'
@@ -144,6 +144,7 @@ def build(launcher, instance, javac):
     temp_jar = ARTIFACT.with_suffix('.tmp')
     with zipfile.ZipFile(temp_jar, 'w', zipfile.ZIP_DEFLATED) as jar:
         jar.writestr('META-INF/MANIFEST.MF', 'Manifest-Version: 1.0\r\nMixinConfigs: sableprops.mixins.json\r\n\r\n')
+        jar.write(ROOT / 'LICENSE', 'META-INF/LICENSE-sableprops.txt')
         package_box3d(jar, box3d)
         package_piston(jar, ROOT / 'hand made stuff/hydraulic piston')
         for directory in (classes, ROOT / 'src/main/resources'):
