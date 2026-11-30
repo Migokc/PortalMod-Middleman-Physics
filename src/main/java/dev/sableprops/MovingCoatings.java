@@ -14,6 +14,10 @@ import net.minecraft.world.World;
 public final class MovingCoatings {
     private MovingCoatings() {}
 
+    public static boolean touching(LivingEntity entity, net.minecraft.block.Block gel) {
+        return gel != null && !directions(entity,.125,state->state.func_177230_c()==gel).isEmpty();
+    }
+
     public static boolean nearby(World world, AxisAlignedBB area, Predicate<BlockState> matches) {
         for (PanelMotion.Sweep group : PanelMotion.sweeps(world).values()) {
             if (!group.bounds.func_72326_a(area)) {
@@ -45,7 +49,7 @@ public final class MovingCoatings {
                 }
                 Vector3d normal = PropGeometry.rotate(part.after.rotation, part.outward);
                 double gap = Math.abs(part.after.faceGap(body, normal));
-                if (normal.func_72430_b(up) > .45 && gap < best) {
+                if (normal.func_72430_b(up) >= SculptureCollision.MIN_WALK_UP && gap < best) {
                     nearest = part.gelBlock.func_176223_P();
                     best = gap;
                 }

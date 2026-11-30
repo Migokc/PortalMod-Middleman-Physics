@@ -57,6 +57,10 @@ final class SettingsGameProbe {
                         coat.sableprops$washGelFromTube();
                         require(coat.sableprops$coating().gel == GelType.NONE, "Tube water did not wash physics-off coating");
                         VanillaCoatingGameProbe.check(world,pos.func_177982_a(30,0,0));
+                        if(AddonSupport.loaded("moregels")) {
+                            GelPhysicsUpdateGameProbe.sizeGel(world,pos.func_177982_a(80,20,0));
+                            GelPhysicsUpdateGameProbe.panels(world,pos.func_177982_a(100,20,0));
+                        }
                         coat.sableprops$applyGel(GelType.PROPULSION,GelType.PROPULSION.rgb());
                     }
                     world.func_217376_c(cube);

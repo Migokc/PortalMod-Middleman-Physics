@@ -32,7 +32,7 @@ public final class PortalViewWork {
     private static List<Entity> portals;
     public static long worldScans,rayTests,openingBuilds;
     private PortalViewWork() {}
-    @SubscribeEvent public static void tick(TickEvent.RenderTickEvent event) { if(event.phase==TickEvent.Phase.START) newFrame(); }
+    @SubscribeEvent public static void tick(TickEvent.RenderTickEvent event) { if(event.phase==TickEvent.Phase.START) {newFrame();PropRendering.framePartial(event.renderTickTime);} }
     @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggedOutEvent event) { newFrame(); OPENINGS.clear(); PortalSnapshots.POOL.clear();PortalViewProfiler.stop();ModSettings.disconnected(); }
     public static void newFrame() { listWorld=null;portals=null; SculptureShadows.newRenderFrame(); PropRendering.newFrame(); PortalSnapshots.newFrame();PortalViewProfiler.newFrame(); }
     public static Iterable<Entity> portals(ClientWorld world) {

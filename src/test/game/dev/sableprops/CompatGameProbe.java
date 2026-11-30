@@ -154,6 +154,8 @@ final class CompatGameProbe {
             } finally { mc.field_71474_y.field_238330_f_ = before; }
         });
         check("pehkui-render-models", () -> PehkuiModelGameProbe.check(mc));
+        check("size-gel-render-models", () -> PehkuiModelGameProbe.checkMoreGelsSize(mc));
+        check("local-held-prediction", () -> PehkuiModelGameProbe.checkHeldPrediction(mc));
         CompletableFuture<Void> serverDone = new CompletableFuture<>();
         check("sculpture-piston-transparent-foreground", () -> LayeringGameProbe.check(mc));
         check("exact-decoration-beam-surfaces", () -> DecorationLightGameProbe.check(mc));
@@ -171,6 +173,7 @@ final class CompatGameProbe {
         check("vertical-sculpture-wall-slide", () -> GelPhysicsUpdateGameProbe.verticalWall(world,pos.func_177982_a(240,20,0)));
         check("aperture-platform-physics-shells", () -> GelPhysicsUpdateGameProbe.platforms(world,pos.func_177982_a(250,20,0)));
         check("new-gels-moving-surfaces", () -> GelPhysicsUpdateGameProbe.sizeGel(world,pos.func_177982_a(200,20,0)));
+        check("new-gels-both-panels", () -> GelPhysicsUpdateGameProbe.panels(world,pos.func_177982_a(300,20,0)));
         check("clipbrush-physics-hull", () -> GelPhysicsUpdateGameProbe.zone(world,pos.func_177982_a(210,20,0)));
         check("rotated-hull-buoyancy", () -> GelPhysicsUpdateGameProbe.buoyancy(world,pos.func_177982_a(220,20,0)));
         check("glacier-tri-shot-held-carry", () -> TriShotCarryGameProbe.check(world,pos.func_177982_a(175,65,0)));

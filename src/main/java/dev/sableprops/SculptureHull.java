@@ -100,7 +100,7 @@ final class SculptureHull {
         }
         Vector3d down = new Vector3d(0, min - max - 2e-5, 0);
         Hit hit = sweep(body.func_72317_d(0, max + 1e-5 - body.field_72338_b, 0), down);
-        return hit == null || hit.normal.field_72448_b < minimumUp ? Double.NEGATIVE_INFINITY
+        return hit == null || hit.normal.field_72448_b <= minimumUp ? Double.NEGATIVE_INFINITY
             : max + 1e-5 + down.field_72448_b * hit.time;
     }
 

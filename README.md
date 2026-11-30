@@ -48,7 +48,7 @@ python build.py
 
 
 
-The output is `build/libs/sableprops-0.15.69.jar`. Use `--launcher` or `--instance` to select another SKlauncher directory or instance. Install the same version in `mods` on the client and server.
+The output is `build/libs/sableprops-0.15.70.jar`. Use `--launcher` or `--instance` to select another SKlauncher directory or instance. Install the same version in `mods` on the client and server.
 
 
 
@@ -217,6 +217,9 @@ Glacier 0.1.8 integration reads its cube weight and model collision profiles, ke
 Super buttons use low friction for physics props. Resting cubes move toward the shared center of the entire 2×2 button, including Glacier's cube super button. The assistance does not teleport props, catch fast-moving cubes, or change player friction. Run `python src/test/game/run.py --glacier --base-only` for Glacier without other add-ons, or `python src/test/game/run.py --settings --base-only` to verify the core button with PortalMod alone.
 
 More Gels 1.3.5 integration uses its public coating, color, adhesion and gravity lookups and adapts the changed magnetic-force entry point. See [compatibility details and limitations](docs/compatibility/moregels-1.3.5.md), including the new gels and why the global movement handoff is not enabled.
+
+Held props use bounded local visual prediction while the server keeps simulating collisions and release momentum. Prediction yields near portals and during recovery. Sculpture faces below 80 degrees from horizontal are walkable; faces at 80–90 degrees remain solid walls and preserve sliding motion along the face. Glacier Clipbrush object filters apply to physics hulls, selected-fluid buoyancy uses the rotated hull, and super buttons align cubes to their closest equivalent cardinal orientation. A gentle physical lift lets a tilted cube clear a button's raised rim before gravity seats it. ApertureProps piston panels, heavy-duty platforms and elevator cabins use their published collision shells for prop contacts, including moving decks and cabin doors.
+
 
 ## License
 

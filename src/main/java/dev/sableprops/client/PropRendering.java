@@ -17,6 +17,9 @@ import net.minecraft.util.math.vector.Matrix3f;
 
 public final class PropRendering {
     private static final ThreadLocal<java.util.Deque<Root>> ROOTS=ThreadLocal.withInitial(java.util.ArrayDeque::new);
+    private static final java.util.Map<Entity,Prediction> PREDICTIONS=new java.util.WeakHashMap<>();
+    private static long frame;
+    private static float framePartial=Float.NaN;
     private PropRendering() {}
 
     /** Capture the feet frame before Pehkui and renderer-specific model transforms. */
@@ -29,7 +32,8 @@ public final class PropRendering {
         Root root=ROOTS.get().peek();
         if(root!=null && root.entity==entity && root.matrix==matrix) ROOTS.get().pop();
     }
-    public static void newFrame() { ROOTS.get().clear(); }
+    public static void newFrame() { ROOTS.get().clear(); frame++;framePartial=Float.NaN; }
+    public static void framePartial(float partial) {framePartial=partial;}
 
     public static PropPose pose(Entity entity, float partialTick) {
         PropPose pose = PhysicsProps.active(entity) ? ((PropAccess) entity).sableprops$renderPose(partialTick) : null;
@@ -41,15 +45,28 @@ public final class PropRendering {
     }
 
     public static Vector3d feet(Entity entity, PropPose pose, float partialTick) {
-        if (entity.func_184187_bx() instanceof ClientPlayerEntity && !pose.recoveringCarry
-            && pose.carryOffset.func_189985_c() < 0.25 * 0.25) {
-            Vector3d anchor = PropPose.vanillaFeet(entity, partialTick);
-            Vector3d serverAnchor = pose.feet.func_178788_d(pose.carryOffset);
-            if (anchor.func_72436_e(serverAnchor) < 0.75 * 0.75) {
-                return anchor.func_178787_e(pose.carryOffset);
-            }
-        }
-        return pose.feet;
+        boolean held=entity.func_184187_bx() instanceof ClientPlayerEntity;
+        Prediction prediction=PREDICTIONS.get(entity);
+        if(!held&&prediction==null) return pose.feet;
+        if(prediction==null) {prediction=new Prediction();PREDICTIONS.put(entity,prediction);}
+        if(prediction.frame==frame) return prediction.feet;
+        long now=System.nanoTime();
+        double seconds=prediction.time==0?1d/60:(now-prediction.time)*1e-9;
+        prediction.time=now;prediction.frame=frame;
+        Vector3d anchor=held?PropPose.vanillaFeet(entity,Float.isFinite(framePartial)?framePartial:partialTick):null;
+        // A server epoch owns portal crossings. Never predict across an opening
+        // with an unconfirmed coordinate frame or blend through its backing wall.
+        if(held&&!net.portalmod.common.sorted.portal.PortalEntity.getOpenPortals(entity.field_70170_p,
+            new AxisAlignedBB(pose.feet,anchor).func_186662_g(1),portal->true).isEmpty()) held=false;
+        prediction.feet=prediction.state.sample(pose,anchor,held,seconds,
+            (from,to)->dev.sableprops.SculptureCollision.clipHeldVisual(entity,pose,from,to));
+        Vector3d result=prediction.feet;
+        if(!prediction.state.active()&&!held) PREDICTIONS.remove(entity);
+        return result;
+    }
+    private static final class Prediction {
+        final dev.sableprops.HeldPrediction state=new dev.sableprops.HeldPrediction();
+        long time,frame=Long.MIN_VALUE;Vector3d feet;
     }
 
     public static AxisAlignedBB bounds(Entity entity, float partialTick, AxisAlignedBB fallback) {

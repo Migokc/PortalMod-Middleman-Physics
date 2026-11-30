@@ -73,7 +73,7 @@ final class AdhesionGameProbe {
                 nativeMetal.invoke(null,context);tick(sim);
             }
             Vector3d finish=body.center();
-            require(Math.abs(finish.field_72450_a-start.field_72450_a)+Math.abs(finish.field_72449_c-start.field_72449_c)<.03,"Resting magnetic prop drifted sideways");
+            require(Math.abs(finish.field_72450_a-start.field_72450_a)+Math.abs(finish.field_72449_c-start.field_72449_c)<.03,"Resting magnetic prop drifted sideways: start="+start+" finish="+finish+" velocity="+body.velocity()+" rotation="+body.rotation());
             body.moveTo(start.func_72441_c(0,-.3,0));
             pull=PropSimulation.faceAwareMetalPull(cube,cube.func_174813_aQ().func_186662_g(5));
             require(pull!=null&&pull.func_189985_c()<1e-12,"Faded pull must stay zero instead of invoking native fallback");

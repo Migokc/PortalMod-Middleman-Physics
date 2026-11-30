@@ -9,6 +9,8 @@ public final class SableProps {
     public SableProps() {
         ModSettings.register();
         MinecraftForge.EVENT_BUS.register(PropSimulation.class);
+        MinecraftForge.EVENT_BUS.register(MovingGelSignals.class);
+        MinecraftForge.EVENT_BUS.register(AperturePlatforms.class);
         MinecraftForge.EVENT_BUS.register(DecorationLights.class);
         PanelGelNetwork.register();
         WorldObject.register(FMLJavaModLoadingContext.get().getModEventBus(), MinecraftForge.EVENT_BUS);

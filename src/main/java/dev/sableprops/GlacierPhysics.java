@@ -24,6 +24,8 @@ public final class GlacierPhysics {
     private static final Method STRENGTH=method("net.glacier.compat.GravityModCompat","getStrength",Entity.class);
     private static final Method RELEASE=method("net.glacier.event.CubeAdhesionGelHandler","releaseForExternalControl",Cube.class);
     private static final Method PASS=method("net.glacier.util.WaterCubePassThrough","shouldPassThrough",Entity.class,BlockState.class);
+    private static final Method ZONES=method("net.glacier.common.sorted.clipbrush.ClipbrushZoneManager","gravityCollisionShapes",Entity.class,Vector3d.class);
+    private static final Method WATER=tag("floatsOnWater"), GOO=tag("floatsOnGoo"), LAVA=tag("floatsOnLava");
     private GlacierPhysics() {}
 
     public static boolean readingProfile() {return PROFILE_READ.get();}
@@ -48,6 +50,27 @@ public final class GlacierPhysics {
     static boolean frozen(Entity entity) {return Boolean.TRUE.equals(call(FROZEN,null,entity));}
     static boolean frictionless(Entity entity) {return Boolean.TRUE.equals(call(SLIPPERY,null,entity));}
     static boolean disabled(Entity entity) {return Boolean.TRUE.equals(call(DISABLED,null,entity));}
+    static boolean buoyant(Entity entity) {return Boolean.TRUE.equals(call(WATER,null,entity))||Boolean.TRUE.equals(call(GOO,null,entity))||Boolean.TRUE.equals(call(LAVA,null,entity));}
+    static boolean floatsIn(Entity entity,net.minecraft.fluid.FluidState fluid) {
+        return fluid.func_206884_a(net.minecraft.tags.FluidTags.field_206959_a)&&Boolean.TRUE.equals(call(WATER,null,entity))
+            || fluid.func_206884_a(net.minecraft.tags.FluidTags.field_206960_b)&&Boolean.TRUE.equals(call(LAVA,null,entity))
+            || fluid.func_206884_a(net.portalmod.core.init.FluidTagInit.GOO)&&Boolean.TRUE.equals(call(GOO,null,entity));
+    }
+    static java.util.List<AxisAlignedBB> zoneWalls(Entity entity,AxisAlignedBB hull,Vector3d motion) {
+        if(ZONES==null) return Collections.emptyList();
+        AxisAlignedBB original=entity.func_174813_aQ();
+        try {
+            entity.func_174826_a(hull);
+            Object result=call(ZONES,null,entity,motion);
+            if(!(result instanceof java.util.stream.Stream)) return Collections.emptyList();
+            try(java.util.stream.Stream<?> shapes=(java.util.stream.Stream<?>)result) {
+                java.util.List<AxisAlignedBB> boxes=new java.util.ArrayList<>();
+                shapes.forEach(shape->{if(shape instanceof net.minecraft.util.math.shapes.VoxelShape)
+                    boxes.addAll(((net.minecraft.util.math.shapes.VoxelShape)shape).func_197756_d());});
+                return boxes;
+            }
+        } finally {entity.func_174826_a(original);}
+    }
     static boolean air(Entity entity) {return entity.getClass().getName().equals("net.portalmod.common.sorted.cube.glacier.AirCube")&&!disabled(entity);}
     static Direction direction(Entity entity,Direction fallback) {
         if(!AddonSupport.loaded("glacier")) return fallback;

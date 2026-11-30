@@ -16,6 +16,47 @@ import net.portalmod.core.init.EntityInit;
 /** Capture the real dispatcher/Pehkui/model path, not a simulated parent matrix. */
 final class PehkuiModelGameProbe {
     private static List<Vector3d> lastNormals;
+    static void checkHeldPrediction(Minecraft game) {
+        Entity cube=EntityInit.STORAGE_CUBE.get().func_200721_a(game.field_71441_e);
+        double x=Math.floor(game.field_71439_g.func_226277_ct_())+8,z=Math.floor(game.field_71439_g.func_226281_cx_());
+        net.minecraft.util.math.BlockPos wall=new net.minecraft.util.math.BlockPos(x+1,100,z);
+        net.minecraft.block.BlockState previous=game.field_71441_e.func_180495_p(wall);
+        try {
+            cube.func_70107_b(x+1,100,z+.5);cube.field_70142_S=cube.field_70169_q=x+1;cube.field_70137_T=cube.field_70167_r=100;cube.field_70136_U=cube.field_70166_s=z+.5;
+            requireSize(cube.func_184205_a(game.field_71439_g,true),"Client held-prediction fixture could not mount the local player");
+            PropPose server=new PropPose(new Vector3d(x,100,z+.5),new Quaternion(0,0,0,1),Vector3d.field_186680_a,1,false);
+            ((PropAccess)cube).sableprops$publish(server);
+            dev.sableprops.client.PropRendering.newFrame();
+            Vector3d shown=dev.sableprops.client.PropRendering.feet(cube,server,1);
+            requireSize(shown.field_72450_a>x+.9,"Real local-holder render path waited for the delayed server position: "+shown);
+            requireSize(game.field_71441_e.func_180501_a(wall,net.minecraft.block.Blocks.field_150348_b.func_176223_P(),2),"Held-prediction fixture wall was outside loaded client chunks");
+            dev.sableprops.client.PropRendering.newFrame();
+            shown=dev.sableprops.client.PropRendering.feet(cube,server,1);
+            requireSize(shown.field_72450_a<x+.62,"Real held-prediction collision path drew the cube inside a block: "+shown);
+            System.out.println("HELD_PREDICTION_CLIENT_PASS real local passenger, delayed pose, native world collision clamp");
+        } finally {cube.func_184210_p();cube.func_70106_y();game.field_71441_e.func_180501_a(wall,previous,2);}
+    }
+    static void checkMoreGelsSize(Minecraft game)throws Exception {
+        game.func_175598_ae().func_178633_a(false);
+        try {
+            for(float scale:new float[]{.5f,2}) {
+                Entity cube=EntityInit.STORAGE_CUBE.get().func_200721_a(game.field_71441_e);
+                cube.func_70107_b(0,100,0);
+                Class.forName("net.moregels.common.SizeGel").getMethod("received",Entity.class,float.class,float.class,long.class)
+                    .invoke(null,cube,scale,scale,0L);
+                List<Vector3d> flat=capture(game,cube,new Quaternion(0,0,0,1),1);
+                Quaternion turn=new Quaternion(25,40,15,true);
+                List<Vector3d> tilted=capture(game,cube,turn,1);
+                Vector3d pivot=new Vector3d(0,cube.func_213302_cg()*.5,0);
+                double error=0;
+                requireSize(flat.size()==tilted.size(),"Size gel changed model vertex count with rotation");
+                for(int i=0;i<flat.size();i++) error=Math.max(error,tilted.get(i).func_72438_d(pivot.func_178787_e(PropGeometry.rotate(turn,flat.get(i).func_178788_d(pivot)))));
+                requireSize(error<.003,"Size-gel model and physics pivots disagree: scale="+scale+" error="+error);
+            }
+            System.out.println("MORE_GELS_SIZE_RENDER_PASS half/double model vertices share the physical pivot");
+        } finally {game.func_175598_ae().func_178633_a(true);}
+    }
+    private static void requireSize(boolean yes,String why){if(!yes)throw new AssertionError(why);}
     /** The same real renderer capture, with no Pehkui API lookup or optional entities. */
     static void checkCore(Minecraft game) {
         game.func_175598_ae().func_178633_a(false);

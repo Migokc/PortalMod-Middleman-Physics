@@ -54,6 +54,7 @@ public final class PanelGel {
 
     static final double THICKNESS = 1.0 / 16;
     private final Map<Integer, Block> coatings = new HashMap<>();
+    final ReactiveCoatings reactive=new ReactiveCoatings();
     long revision;
     private PanelFrame visualFrame;
 
@@ -67,18 +68,20 @@ public final class PanelGel {
     }
 
     Block block(int slot) {
-        return coatings.get(slot);
+        return reactive.effective(coatings.get(slot),slot);
     }
 
     public void forEach(BiConsumer<Integer, Block> consumer) {
-        coatings.forEach(consumer);
+        coatings.forEach((slot,raw)->consumer.accept(slot,reactive.effective(raw,slot)));
     }
 
     public boolean isEmpty() {
         return coatings.isEmpty();
     }
+    boolean hasReactive() {return coatings.values().stream().anyMatch(ReactiveCoatings::reactive);}
 
     public void write(CompoundNBT data) {
+        reactive.write(data);
         if (!coatings.isEmpty()) {
             CompoundNBT gel = new CompoundNBT();
             coatings.forEach((slot, block) -> gel.func_74778_a(Integer.toString(slot), block.getRegistryName().toString()));
@@ -87,6 +90,7 @@ public final class PanelGel {
     }
 
     public void read(CompoundNBT data) {
+        reactive.read(data);
         revision++;
         coatings.clear();
         CompoundNBT gel = data.func_74775_l("SablePropsPanelGel");
@@ -245,6 +249,10 @@ public final class PanelGel {
             return ActionResultType.FAIL;
         }
         Block current = current(world, hit);
+        Block requested=gelBlock(stack);
+        if(stack.func_77973_b() instanceof GelContainer&&requested!=null&&configureReactive(player,hit,requested)) {
+            playChange(world,hit,SoundInit.GEL_PLACE.get());return ActionResultType.SUCCESS;
+        }
         boolean creative = player.field_71075_bZ.field_75098_d;
         if (stack.func_77973_b() instanceof EmptyGelContainer) {
             if (current != null && change(world, hit, null) && !creative) {
@@ -283,6 +291,22 @@ public final class PanelGel {
             }
         }
         return ActionResultType.SUCCESS;
+    }
+
+    private static boolean configureReactive(PlayerEntity player,Hit hit,Block requested) {
+        World world=player.field_70170_p;
+        if(hit.sculpture) {
+            Sculpture.Tile tile=Sculpture.at(world,hit.pos);
+            return tile!=null&&tile.configureReactive(SculptureSquare.fromKey(hit.slot),requested,player.func_225608_bj_());
+        }
+        if(hit.link!=null) return false;
+        TileEntity tile=world.func_175625_s(hit.pos);
+        if(!(tile instanceof Carrier)) return false;
+        PanelGel gel=of(tile);
+        if(!gel.reactive.configure(gel.coatings.get(hit.slot),hit.slot,requested,player.func_225608_bj_())) return false;
+        gel.revision++;tile.func_70296_d();LeaningPanels.track(world,hit.pos,gel);
+        world.func_184138_a(hit.pos,tile.func_195044_w(),tile.func_195044_w(),3);
+        return true;
     }
 
     public static boolean change(World world, Hit hit, Block block) {
@@ -330,7 +354,7 @@ public final class PanelGel {
             return AddonSupport.portalModMod() ? Panels.linkedCoating(world, hit) : null;
         }
         PanelGel gel = at(world, hit.pos);
-        return gel == null ? null : gel.coatings.get(hit.slot);
+        return gel == null ? null : gel.block(hit.slot);
     }
 
     public void setVisualFrame(TileEntity panel, double[] frame) {
@@ -523,6 +547,7 @@ public final class PanelGel {
             if (previous == block) {
                 return false;
             }
+            gel.reactive.clear(hit.slot);
             gel.revision++;
             if (block == null) {
                 gel.coatings.remove(hit.slot);

@@ -16,6 +16,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 abstract class MoreGelsContextMixin {
     @Shadow public abstract LivingEntity entity();
 
+    @Inject(method="underfootAll",at=@At("RETURN"),cancellable=true,require=0)
+    private void sableprops$allMovingContacts(CallbackInfoReturnable<java.util.List<net.minecraft.block.Block>> info) {
+        BlockState state=MovingCoatings.underfoot(entity(),PropGravity.direction(entity()));
+        if(state==null||info.getReturnValue().contains(state.func_177230_c())) return;
+        java.util.List<net.minecraft.block.Block> all=new java.util.ArrayList<>(info.getReturnValue());
+        all.add(state.func_177230_c());info.setReturnValue(all);
+    }
+
     @Inject(method = "standing", at = @At("HEAD"), cancellable = true)
     private void sableprops$standingOnMovingGel(CallbackInfoReturnable<BlockState> info) {
         BlockState state = MovingCoatings.underfoot(entity(), PropGravity.direction(entity()));

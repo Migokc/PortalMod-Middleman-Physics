@@ -7,6 +7,27 @@ import net.minecraft.util.math.vector.Vector3f;
 public final class Rotations {
     private Rotations() {}
 
+    static Quaternion closestCubeFrame(Quaternion current) {
+        Quaternion best=current;double score=-1;
+        for(Quaternion candidate:CubeFrames.ALL) {
+            double dot=Math.abs(current.func_195889_a()*candidate.func_195889_a()+current.func_195891_b()*candidate.func_195891_b()
+                +current.func_195893_c()*candidate.func_195893_c()+current.func_195894_d()*candidate.func_195894_d());
+            if(dot>score) {score=dot;best=candidate;}
+        }
+        return best;
+    }
+    private static final class CubeFrames {
+        static final Quaternion[] ALL=create();
+        private static Quaternion[] create() {
+            java.util.List<Quaternion> frames=new java.util.ArrayList<>();
+            for(net.minecraft.util.Direction up:net.minecraft.util.Direction.values()) for(net.minecraft.util.Direction front:net.minecraft.util.Direction.values()) {
+                Vector3d y=Vector3d.func_237491_b_(up.func_176730_m()),z=Vector3d.func_237491_b_(front.func_176730_m());
+                if(Math.abs(y.func_72430_b(z))<.1) frames.add(fromAxes(y.func_72431_c(z),y,z));
+            }
+            return frames.toArray(new Quaternion[0]);
+        }
+    }
+
     public static Quaternion interpolate(Quaternion from, Quaternion to, float progress) {
         float x = from.func_195889_a();
         float y = from.func_195891_b();

@@ -653,6 +653,7 @@ public final class Sculpture extends Block {
         private long signalTick;
         private boolean powered;
         private final Map<Integer, SquareData> squares = new HashMap<>();
+        final ReactiveCoatings reactive=new ReactiveCoatings();
         private AxisAlignedBB renderBounds;
         private PanelFrame frame;
 
@@ -762,8 +763,15 @@ public final class Sculpture extends Block {
 
         public Block gel(SculptureSquare square) {
             SquareData data = squares.get(square.key());
-            return data == null ? null : data.gel;
+            return data == null ? null : reactive.effective(data.gel,square.key());
         }
+
+        boolean configureReactive(SculptureSquare square,Block gel,boolean on) {
+            SquareData data=squares.get(square.key());
+            if(data==null||!reactive.configure(data.gel,square.key(),gel,on)) return false;
+            changed();return true;
+        }
+        boolean hasReactive() {return squares.values().stream().anyMatch(data->ReactiveCoatings.reactive(data.gel));}
 
         public BlockState pattern(SculptureSquare square) {
             SquareData data = squares.get(square.key());
@@ -880,7 +888,7 @@ public final class Sculpture extends Block {
             squares.forEach((key, data) -> {
                 SculptureSquare square = SculptureSquare.fromKey(key);
                 if (data.gel != null && square.exists(transform.box())) {
-                    action.accept(square, data.gel);
+                    action.accept(square, reactive.effective(data.gel,key));
                 }
             });
         }
@@ -894,11 +902,13 @@ public final class Sculpture extends Block {
         }
 
         boolean setCoat(SculptureSquare square, Block gel) {
-            if (!square.exists(transform.box()) || gel(square) == gel) {
+            SquareData previous=squares.get(square.key());
+            if (!square.exists(transform.box()) || previous!=null&&previous.gel == gel || previous==null&&gel==null) {
                 return false;
             }
             SquareData data = squares.computeIfAbsent(square.key(), key -> new SquareData());
             data.gel = gel;
+            reactive.clear(square.key());
             if (gel == null && data.material == null) {
                 squares.remove(square.key());
             }
@@ -1024,6 +1034,7 @@ public final class Sculpture extends Block {
         @Override
         public CompoundNBT func_189515_b(CompoundNBT tag) {
             super.func_189515_b(tag);
+            reactive.write(tag);
             tag.func_74757_a("Ghost", ghost);
             tag.func_74757_a("OldShading", oldShading);
             tag.func_74757_a("Lights", lights);
@@ -1063,6 +1074,7 @@ public final class Sculpture extends Block {
         @Override
         public void func_230337_a_(BlockState state, CompoundNBT tag) {
             super.func_230337_a_(state, tag);
+            reactive.read(tag);
             ghost = tag.func_74767_n("Ghost");
             // Missing on existing saves: keep the current lighting by default.
             oldShading = tag.func_74767_n("OldShading");

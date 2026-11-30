@@ -215,9 +215,6 @@ final class PanelFrame {
     }
 
     double sculptureRiderTop(AxisAlignedBB entity) {
-        if (Math.abs(PropGeometry.rotate(rotation, new Vector3d(0, 1, 0)).field_72448_b) < .55) {
-            return Double.NEGATIVE_INFINITY;
-        }
         return SculptureCollision.supportHeight(this, entity, .16, .13);
     }
 

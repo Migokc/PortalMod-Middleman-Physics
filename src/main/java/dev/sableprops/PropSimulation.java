@@ -63,6 +63,8 @@ public final class PropSimulation {
     private final Map<BlockPos, Map<Object, NativeSpace.Body>> movingPanels = new HashMap<>();
     private final Map<Entity, Proxy> proxies = new IdentityHashMap<>();
     private final Map<Entity, NativeSpace.Body> bridgeBodies = new IdentityHashMap<>();
+    private final Map<Prop,Map<AxisAlignedBB,NativeSpace.Body>> zoneBodies=new IdentityHashMap<>();
+    private final Map<Entity,PlatformMotion> platformBodies=new IdentityHashMap<>();
     private NativeSpace space;
 
     private PropSimulation(ServerWorld level) {
@@ -343,6 +345,8 @@ public final class PropSimulation {
                     preparePortalOpenings(prop);
                 }
                 driveMovingPanels(step);
+                drivePlatforms(step);
+                syncZones(active);
                 space.step();
                 for (Prop prop : active) {
                     if (prop.body != null) {
@@ -462,6 +466,7 @@ public final class PropSimulation {
         prop.adhesionGravity=free?MoreGelsAdhesion.find(level,entity,prop.body.center(),
             bounds(prop,prop.body.center(),prop.body.rotation()),direction->support(prop,direction),prop.adhesionGravity):null;
         if(prop.adhesionGravity!=null) prop.body.gravity(prop.adhesionGravity,1);
+        if(free&&prop.adhesionGravity==null) PropBuoyancy.apply(level,entity,prop.body,prop.localBox);
         if (prop.tipRequested && holder == null && entity instanceof TurretEntity && ((TurretEntity) entity).getState().isStanding()) {
             Vector3d side = velocity.func_216372_d(1, 0, 1).func_72432_b();
             if (side.func_189985_c() < 1e-6) {
@@ -964,6 +969,23 @@ public final class PropSimulation {
         return physical.func_216361_a(sweep).func_186662_g(1.5);
     }
 
+    private void syncZones(List<Prop> active) {
+        zoneBodies.entrySet().removeIf(entry->{if(active.contains(entry.getKey())&&entry.getKey().body!=null) return false;
+            entry.getValue().values().forEach(space::remove);return true;});
+        for(Prop prop:active) {
+            if(prop.body==null) continue;
+            Vector3d motion=prop.body.velocity().func_186678_a(1/(TPS*NativeSpace.STEPS_PER_TICK));
+            if(prop.holder!=null&&prop.carryStepTarget!=null) motion=prop.carryStepTarget.func_178788_d(prop.body.center());
+            List<AxisAlignedBB> walls=GlacierPhysics.zoneWalls(prop.entity,bounds(prop,prop.body.center(),prop.body.rotation()),motion);
+            Map<AxisAlignedBB,NativeSpace.Body> previous=zoneBodies.computeIfAbsent(prop,key->new HashMap<>());
+            previous.entrySet().removeIf(entry->{if(walls.contains(entry.getKey())) return false;space.remove(entry.getValue());return true;});
+            for(AxisAlignedBB wall:walls) if(!previous.containsKey(wall)&&wall.func_216364_b()>1e-6&&wall.func_216360_c()>1e-6&&wall.func_216362_d()>1e-6) {
+                NativeSpace.Body collider=space.create(wall,Box3D.b3_staticBody,null,null);
+                collider.onlyEntity=prop.entity;previous.put(wall,collider);
+            }
+        }
+    }
+
     private void updateTerrain(List<Prop> active) {
         Set<BlockPos> needed = new HashSet<>();
         List<AxisAlignedBB> searches = new ArrayList<>(active.size());
@@ -973,6 +995,7 @@ public final class PropSimulation {
             BlockPos.func_239581_a_(search).forEach(pos -> needed.add(pos.func_185334_h()));
         }
         syncBridges(searches);
+        syncPlatforms(searches);
         if (hasPortalModMod) {
             PanelCollisions.includeOrigins(level, searches, needed);
         }
@@ -996,6 +1019,31 @@ public final class PropSimulation {
                 }
             }
         }
+    }
+
+    private void syncPlatforms(List<AxisAlignedBB> searches) {
+        Map<Entity,List<PanelFrame>> needed=AperturePlatforms.near(level,searches);
+        platformBodies.entrySet().removeIf(entry->{if(needed.containsKey(entry.getKey()))return false;entry.getValue().bodies.forEach(space::remove);return true;});
+        needed.forEach((entity,frames)-> {
+            PlatformMotion motion=platformBodies.get(entity);
+            if(motion==null||motion.bodies.size()!=frames.size()) {
+                if(motion!=null) motion.bodies.forEach(space::remove);
+                motion=new PlatformMotion();
+                for(PanelFrame frame:frames) motion.bodies.add(space.createMovingPanel(frame));
+                motion.after=frames;platformBodies.put(entity,motion);
+            }
+            motion.before=motion.after;motion.after=frames;
+        });
+    }
+    private void drivePlatforms(int step) {
+        float start=(float)step/NativeSpace.STEPS_PER_TICK,end=(float)(step+1)/NativeSpace.STEPS_PER_TICK;
+        for(PlatformMotion motion:platformBodies.values()) for(int i=0;i<motion.bodies.size();i++) {
+            PanelFrame before=motion.before.get(i),after=motion.after.get(i);
+            motion.bodies.get(i).drivePanel(before.interpolate(after,start),before.interpolate(after,end));
+        }
+    }
+    private static final class PlatformMotion {
+        final List<NativeSpace.Body> bodies=new ArrayList<>();List<PanelFrame> before,after;
     }
 
     private void syncBridges(List<AxisAlignedBB> searches) {
@@ -1140,7 +1188,7 @@ public final class PropSimulation {
         for (Prop prop : active) {
             nearby.addAll(level.func_175647_a(LivingEntity.class, searchBounds(prop), entity -> {
                 Prop other = props.get(entity);
-                return entity.func_70089_S() && !entity.func_175149_v() && !entity.field_70145_X
+                return entity.func_70089_S() && !entity.func_175149_v() && !entity.field_70145_X && !AperturePlatforms.supports(entity)
                     && (other == null || other.body == null);
             }));
         }
@@ -1516,6 +1564,8 @@ public final class PropSimulation {
             movingPanels.clear();
             proxies.clear();
             bridgeBodies.clear();
+            zoneBodies.clear();
+            platformBodies.clear();
             space.close();
             space = null;
         }

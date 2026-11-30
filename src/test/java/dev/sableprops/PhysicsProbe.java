@@ -39,6 +39,12 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
 final class PhysicsProbe {
     public static void main(String[] args) throws ReflectiveOperationException, IOException {
+        HeldPredictionProbe.check();
+        ButtonOrientationProbe.check();
+        if(!PanelMotion.walkableSlope(new Vector3d(Math.sin(Math.toRadians(45)),Math.cos(Math.toRadians(45)),0)))
+            throw new AssertionError("A 45-degree incline is a ramp, regardless of yaw");
+        if(PanelMotion.walkableSlope(new Vector3d(Math.sin(Math.toRadians(80)),Math.cos(Math.toRadians(80)),0)))
+            throw new AssertionError("The wall range starts at exactly 80 degrees from horizontal");
         if (!PanelMotion.walkableSlope(new Vector3d(Math.sin(Math.toRadians(79)), Math.cos(Math.toRadians(79)), 0)))
             throw new AssertionError("A 79-degree Sculpture must remain walkable up to the 80-degree limit");
         if (PanelMotion.walkableSlope(new Vector3d(Math.sin(Math.toRadians(81)), Math.cos(Math.toRadians(81)), 0)))
@@ -233,7 +239,8 @@ final class PhysicsProbe {
     }
 
     private static void checkAngledSculptureWallSliding() {
-        Quaternion leaning = new Quaternion(new Vector3f(0, 0, 1), 30, true);
+        // The side is an 85-degree slope: beyond the user's 80-degree walking limit.
+        Quaternion leaning = new Quaternion(new Vector3f(0, 0, 1), 5, true);
         PanelFrame tallWall = new PanelFrame(Vector3d.field_186680_a, leaning, new AxisAlignedBB(-1, -3, -3, 0, 3, 3));
         Vector3d side = PropGeometry.rotate(leaning, new Vector3d(1, 0, 0));
         Vector3d beside = side.func_186678_a(.3 * Math.abs(side.field_72450_a) + .9 * Math.abs(side.field_72448_b) + .001);

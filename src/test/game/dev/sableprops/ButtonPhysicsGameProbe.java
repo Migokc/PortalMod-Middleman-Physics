@@ -50,7 +50,7 @@ final class ButtonPhysicsGameProbe {
                 if(error>.12) throw new AssertionError("Prop did not settle at full button center: "+id+" error="+error+" actual="+actual+" target="+center+" supported="+GlacierUpdateGameProbe.body(world,cube).bottomSupported()+" origin="+pos+" state="+world.func_180495_p(pos));
                 Vector3d x=PropGeometry.rotate(GlacierUpdateGameProbe.body(world,cube).rotation(),new Vector3d(1,0,0));
                 if(Math.max(Math.abs(x.field_72450_a),Math.abs(x.field_72449_c))<.998)
-                    throw new AssertionError("Button did not align cube to its nearest equivalent angle: "+x);
+                    throw new AssertionError("Button did not align cube to its nearest equivalent angle: "+id+" x="+x+" velocity="+GlacierUpdateGameProbe.body(world,cube).velocity()+" angular="+GlacierUpdateGameProbe.body(world,cube).spin()+" supported="+GlacierUpdateGameProbe.body(world,cube).bottomSupported());
                 System.out.println("BUTTON_PHYSICS_PASS "+id+" shared quadrant center, resting prop error="+error);
             } finally {cube.func_70106_y();}
             pos=pos.func_177982_a(6,0,0);

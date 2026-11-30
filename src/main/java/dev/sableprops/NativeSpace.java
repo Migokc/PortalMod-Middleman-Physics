@@ -196,6 +196,7 @@ final class NativeSpace implements AutoCloseable {
     void step() {
         for (Body body : bodies.values()) {
             if (body.dynamic) {
+                if(body.buttonNormal!=null) body.alignCube();
                 body.incoming = body.velocity();
                 body.flightInterrupted = false;
                 body.trackApex();
@@ -527,6 +528,7 @@ final class NativeSpace implements AutoCloseable {
         Set<BlockPos> openings = portalOpenings.get(bodyShape);
         Set<Integer> ignored = ignoredProxies.get(bodyShape);
         Body other = bodies.get(otherShape);
+        if(other!=null&&other.onlyEntity!=null&&(actor==null||actor.entity!=other.onlyEntity)) return false;
         if ((ignored != null && ignored.contains(otherShape)) || (terrain != null && open(openings, terrain))
             || openings != null && other != null && other.panelOwner != null && openings.contains(other.panelOwner)) {
             return false;
@@ -675,6 +677,9 @@ final class NativeSpace implements AutoCloseable {
         private BlockPos linkedOwner;
         private boolean free = true;
         net.minecraft.entity.Entity entity;
+        net.minecraft.entity.Entity onlyEntity;
+        Vector3d buttonNormal;
+        double buttonPlane=Double.NaN;
         private boolean frozen;
         private double physicalDensity=Double.NaN;
         private float baseDrag=PROP_DRAG;
@@ -727,6 +732,8 @@ final class NativeSpace implements AutoCloseable {
 
         void free(boolean free) {
             this.free = free;
+            buttonNormal=null;
+            buttonPlane=Double.NaN;
         }
 
         void canTopple(boolean canTopple) {
@@ -816,6 +823,34 @@ final class NativeSpace implements AutoCloseable {
         void snapRotation(Quaternion rotation) {
             Box3D.b3Body_SetTransform(id, Box3D.b3Body_GetPosition(id), quaternion(rotation));
             Box3D.b3Body_SetAngularVelocity(id, new b3Vec3());
+        }
+
+        void alignCube() {
+            Quaternion current=rotation(),best=Rotations.closestCubeFrame(current);
+            // Every face of a cube is equivalent. Choose the closest of all 24
+            // cardinal frames, then drive the shortest quaternion arc physically.
+            Quaternion turn=new Quaternion(best);
+            turn.func_195890_a(new Quaternion(-current.func_195889_a(),-current.func_195891_b(),-current.func_195893_c(),current.func_195894_d()));
+            Vector3d axis=new Vector3d(turn.func_195889_a(),turn.func_195891_b(),turn.func_195893_c());
+            double length=axis.func_72433_c();
+            double angle=2*Math.atan2(length,Math.abs(turn.func_195894_d()));
+            if(angle>.02&&Double.isFinite(buttonPlane)) {
+                // A tilted cube can be caught between the recessed floor and
+                // the raised rails. Lift it gently while turning, then let
+                // gravity seat it once the nearest cardinal frame is reached.
+                Vector3d local=PropGeometry.rotate(new Quaternion(-current.func_195889_a(),-current.func_195891_b(),-current.func_195893_c(),current.func_195894_d()),buttonNormal);
+                double bottom=center().func_72430_b(buttonNormal)
+                    +(local.field_72450_a>=0?hullBounds.field_72340_a:hullBounds.field_72336_d)*local.field_72450_a
+                    +(local.field_72448_b>=0?hullBounds.field_72338_b:hullBounds.field_72337_e)*local.field_72448_b
+                    +(local.field_72449_c>=0?hullBounds.field_72339_c:hullBounds.field_72334_f)*local.field_72449_c;
+                double lift=buttonPlane+TERRAIN_TOP_CLEARANCE-bottom;
+                if(lift>0) {
+                    double gravity=GRAVITY*gravityScale;
+                    double acceleration=Math.max(0,Math.min(64,gravity+lift*100-velocity().func_72430_b(buttonNormal)*16));
+                    Box3D.b3Body_ApplyForceToCenter(id,vector(buttonNormal.func_186678_a(acceleration*Box3D.b3Body_GetMass(id))),true);
+                }
+            }
+            spin(length<1e-6?Vector3d.field_186680_a:axis.func_186678_a((turn.func_195894_d()<0?-1:1)*Math.min(.9,angle*4)/length));
         }
 
         void velocity(Vector3d velocity) {

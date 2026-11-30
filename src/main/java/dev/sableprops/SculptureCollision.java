@@ -13,6 +13,7 @@ import net.minecraft.util.math.vector.Vector3d;
 /** One controller for a complete Entity.move, including its vanilla step attempt. */
 public final class SculptureCollision {
     static final double SKIN = 1e-5;
+    static final double MIN_WALK_UP = Math.cos(Math.toRadians(80));
     private static final double EPSILON = 1e-9;
     private static final ThreadLocal<Boolean> WORLD_ONLY = new ThreadLocal<>();
 
@@ -66,7 +67,7 @@ public final class SculptureCollision {
         boolean supported = false;
         for (PanelFrame frame : frames) {
             supported |= Double.isFinite(frame.hull().support(body, body.field_72338_b - depth,
-                body.field_72338_b + SKIN * 2, .25));
+                body.field_72338_b + SKIN * 2, MIN_WALK_UP));
         }
         if (!supported) return vanilla;
         AxisAlignedBB probe = body.func_72317_d(0, -depth, 0);
@@ -98,7 +99,7 @@ public final class SculptureCollision {
         if (walking && wasGrounded && requested.field_72448_b <= .12) {
             AxisAlignedBB destination = body.func_191194_a(contact.motion);
             double drop = Math.min(Math.max(0, stepHeight), .12 + Math.hypot(requested.field_72450_a, requested.field_72449_c) * 3);
-            double floor = support(hulls, destination, destination.field_72338_b - drop, destination.field_72338_b + SKIN * 2, .25);
+            double floor = support(hulls, destination, destination.field_72338_b - drop, destination.field_72338_b + SKIN * 2, MIN_WALK_UP);
             if (Double.isFinite(floor) && floor < destination.field_72338_b - SKIN * 2) {
                 contact = contact.withMotion(body, contact.motion.func_72441_c(0, floor + SKIN - destination.field_72338_b, 0));
             }
@@ -106,6 +107,7 @@ public final class SculptureCollision {
         WORLD_ONLY.set(true);
         try {
             Vector3d candidate = contact.motion;
+            List<Vector3d> wallNormals=new ArrayList<>(contact.wallNormals);
             boolean worldX = false, worldZ = false, worldGround = false, worldVertical = false;
             for (int pass = 0; pass < 3; pass++) {
                 // The complete vanilla path includes ordinary-block step attempts.
@@ -119,6 +121,7 @@ public final class SculptureCollision {
                 if (contact.stepped) {
                     checked = step(hulls, body, allowed, checked, Math.max(0, stepHeight));
                 }
+                wallNormals.addAll(checked.wallNormals);
                 contact.wallX |= checked.wallX;
                 contact.wallZ |= checked.wallZ;
                 contact.vertical |= checked.vertical;
@@ -164,9 +167,12 @@ public final class SculptureCollision {
                 candidate = new Vector3d(candidate.field_72450_a, candidate.field_72448_b, requested.field_72449_c);
             }
             AxisAlignedBB end = body.func_191194_a(candidate);
-            double floor = support(hulls, end, end.field_72338_b - .002, end.field_72338_b + SKIN * 2, .25);
+            double floor = support(hulls, end, end.field_72338_b - .002, end.field_72338_b + SKIN * 2, MIN_WALK_UP);
             boolean grounded = worldGround || walking && Double.isFinite(floor) && Math.abs(floor - end.field_72338_b) < .002;
-            return new Result(candidate, contact.wallX, contact.wallZ, contact.vertical || grounded, grounded, end);
+            Result result=new Result(candidate, contact.wallX, contact.wallZ, contact.vertical || grounded, grounded, end);
+            result.wallNormals=wallNormals;
+            result.worldWallX=worldX;result.worldWallZ=worldZ;result.worldVertical=worldVertical;
+            return result;
         } finally {
             WORLD_ONLY.remove();
         }
@@ -221,7 +227,7 @@ public final class SculptureCollision {
         if (after <= before + 1e-12 && !(overlapping && result.field_72448_b > 0)) {
             return blocked;
         }
-        double floor = support(hulls, end, end.field_72338_b - .002, end.field_72338_b + SKIN * 2, .25);
+        double floor = support(hulls, end, end.field_72338_b - .002, end.field_72338_b + SKIN * 2, MIN_WALK_UP);
         Result stepped = new Result(result, Math.abs(result.field_72450_a - requested.field_72450_a) > EPSILON,
             Math.abs(result.field_72449_c - requested.field_72449_c) > EPSILON, true, Double.isFinite(floor), end);
         stepped.stepped = true;
@@ -256,6 +262,25 @@ public final class SculptureCollision {
         return result != null && result.bounds.func_189972_c().func_72436_e(entity.func_174813_aQ().func_189972_c()) < 1e-12 ? result : null;
     }
 
+    public static Vector3d clipHeldVisual(Entity entity,PropPose pose,Vector3d from,Vector3d to) {
+        Vector3d move=to.func_178788_d(from);
+        if(move.func_189985_c()<1e-12) return to;
+        AxisAlignedBB body=PropGeometry.worldBounds(PropGeometry.localBox(entity),from.func_72441_c(0,entity.func_213302_cg()*.5,0),pose.rotation);
+        AxisAlignedBB area=body.func_216361_a(move).func_186662_g(.001);
+        List<SculptureHull> hulls=new ArrayList<>();
+        withoutSculptureShapes(()-> {
+            try(java.util.stream.Stream<net.minecraft.util.math.shapes.VoxelShape> shapes=entity.field_70170_p.func_241457_a_(entity,area,(state,pos)->true)) {
+                shapes.forEach(shape->{for(AxisAlignedBB box:shape.func_197756_d())
+                    hulls.add(new PanelFrame(Vector3d.field_186680_a,new net.minecraft.util.math.vector.Quaternion(0,0,0,1),box).hull());});
+            }
+            return true;
+        });
+        for(PanelFrame frame:PanelMotion.sculptureFrames(entity.field_70170_p,entity,area,area)) hulls.add(frame.hull());
+        for(AxisAlignedBB wall:GlacierPhysics.zoneWalls(entity,body,move))
+            hulls.add(new PanelFrame(Vector3d.field_186680_a,new net.minecraft.util.math.vector.Quaternion(0,0,0,1),wall).hull());
+        return from.func_178787_e(solve(hulls,body,move,false).motion);
+    }
+
     static Vector3d clip(PanelFrame frame, AxisAlignedBB body, Vector3d motion) {
         return solve(Collections.singletonList(frame.hull()), body, motion, false).motion;
     }
@@ -266,6 +291,7 @@ public final class SculptureCollision {
 
     static Result solve(List<SculptureHull> hulls, AxisAlignedBB body, Vector3d input, boolean walking) {
         Vector3d moved = Vector3d.field_186680_a, remaining = input;
+        List<Vector3d> wallNormals=new ArrayList<>();
         boolean wallX = false, wallZ = false, vertical = false, ground = false;
         for (int iteration = 0; iteration < 8 && remaining.func_189985_c() > 1e-22; iteration++) {
             SculptureHull.Hit first = null;
@@ -286,12 +312,13 @@ public final class SculptureCollision {
             if (into >= -1e-12) {
                 break;
             }
-            boolean floor = walking && first.normal.field_72448_b >= .25;
+            boolean floor = walking && first.normal.field_72448_b > MIN_WALK_UP;
             vertical |= Math.abs(first.normal.field_72448_b) > EPSILON;
             ground |= floor;
             if (floor) {
                 remaining = remaining.func_72441_c(0, -remaining.func_72430_b(first.normal) / first.normal.field_72448_b, 0);
             } else {
+                wallNormals.add(first.normal);
                 wallX |= Math.abs(first.normal.field_72450_a) > EPSILON;
                 wallZ |= Math.abs(first.normal.field_72449_c) > EPSILON;
                 remaining = remaining.func_178788_d(first.normal.func_186678_a(remaining.func_72430_b(first.normal)));
@@ -306,7 +333,8 @@ public final class SculptureCollision {
             z = input.field_72449_c;
         }
         Vector3d motion = new Vector3d(x, moved.field_72448_b, z);
-        return new Result(motion, wallX, wallZ, vertical, ground, body.func_191194_a(motion));
+        Result result=new Result(motion, wallX, wallZ, vertical, ground, body.func_191194_a(motion));
+        result.wallNormals=wallNormals;return result;
     }
 
     private static double support(List<SculptureHull> hulls, AxisAlignedBB body, double min, double max, double up) {
@@ -318,23 +346,23 @@ public final class SculptureCollision {
     }
 
     static double supportHeight(PanelFrame frame, AxisAlignedBB body, double below, double above) {
-        return frame.hull().support(body, body.field_72338_b - below, body.field_72338_b + above, .55);
+        return frame.hull().support(body, body.field_72338_b - below, body.field_72338_b + above, MIN_WALK_UP);
     }
 
     static double pathSupportHeight(PanelFrame frame, AxisAlignedBB body, Vector3d horizontal, double min, double max) {
         SculptureHull hull = frame.hull();
-        double height = hull.support(body.func_191194_a(horizontal), min, max, .25);
+        double height = hull.support(body.func_191194_a(horizontal), min, max, MIN_WALK_UP);
         if (Double.isFinite(height) || horizontal.func_189985_c() < 1e-12) {
             return height;
         }
-        height = hull.support(body, min, max, .25);
+        height = hull.support(body, min, max, MIN_WALK_UP);
         if (!Double.isFinite(height)) {
             return height;
         }
         double from = 0, to = 1;
         for (int i = 0; i < 16; i++) {
             double fraction = (from + to) * .5;
-            double sample = hull.support(body.func_191194_a(horizontal.func_186678_a(fraction)), min, max, .25);
+            double sample = hull.support(body.func_191194_a(horizontal.func_186678_a(fraction)), min, max, MIN_WALK_UP);
             if (Double.isFinite(sample)) {
                 from = fraction;
                 height = Math.max(height, sample);
@@ -352,6 +380,20 @@ public final class SculptureCollision {
         public boolean wallX, wallZ, vertical;
         public boolean unresolvedOverlap;
         boolean stepped;
+        private List<Vector3d> wallNormals=Collections.emptyList();
+        private boolean worldWallX,worldWallZ,worldVertical;
+
+        public Vector3d velocity(Vector3d before,Vector3d vanilla) {
+            if(wallNormals.isEmpty()) return new Vector3d(!wallX?before.field_72450_a:vanilla.field_72450_a,vanilla.field_72448_b,!wallZ?before.field_72449_c:vanilla.field_72449_c);
+            Vector3d slide=before;
+            for(Vector3d normal:wallNormals) {
+                double into=slide.func_72430_b(normal);
+                if(into<0) slide=slide.func_178788_d(normal.func_186678_a(into));
+            }
+            return new Vector3d(worldWallX?vanilla.field_72450_a:slide.field_72450_a,
+                worldVertical||grounded?vanilla.field_72448_b:slide.field_72448_b,
+                worldWallZ?vanilla.field_72449_c:slide.field_72449_c);
+        }
 
         Result(Vector3d motion, boolean wallX, boolean wallZ, boolean vertical, boolean grounded, AxisAlignedBB bounds) {
             this.motion = motion;
@@ -365,6 +407,7 @@ public final class SculptureCollision {
         private Result withMotion(AxisAlignedBB body, Vector3d motion) {
             Result copy = new Result(motion, wallX, wallZ, vertical, grounded, body.func_191194_a(motion));
             copy.stepped = stepped;
+            copy.wallNormals=wallNormals;copy.worldWallX=worldWallX;copy.worldWallZ=worldWallZ;copy.worldVertical=worldVertical;
             return copy;
         }
     }

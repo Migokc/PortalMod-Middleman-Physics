@@ -75,7 +75,15 @@
     "LightConeGeometryMixin",
     "LightCastsShadowMixin",
     "DecorationShaftInvalidationMixin",
-    "DecorationConeInvalidationMixin"
+    "DecorationConeInvalidationMixin",
+    "GlacierBuoyancyPhysicsMixin",
+    "MoreGelsSizeSurfaceMixin",
+    "MovingGelPowerMixin",
+    "MovingGelWireMixin",
+    "MovingGelAntlineMixin",
+    "AperturePlatformCarryMixin",
+    "ApertureElevatorCarryMixin",
+    "MoreGelsReactionAntlineMixin"
   ],
   "client": [
     "PortalPreparationMixin",

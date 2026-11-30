@@ -61,8 +61,8 @@ abstract class SculptureMovementMixin implements SculptureContactAccess {
     private void sableprops$retainUnblockedVelocity(Entity entity, double x, double y, double z) {
         SculptureCollision.Result contact = sableprops$movingContact;
         Vector3d before = entity.func_213322_ci();
-        entity.func_213293_j(contact != null && !contact.wallX ? before.field_72450_a : x, y,
-            contact != null && !contact.wallZ ? before.field_72449_c : z);
+        Vector3d velocity=contact==null?new Vector3d(x,y,z):contact.velocity(before,new Vector3d(x,y,z));
+        entity.func_213317_d(velocity);
     }
 
     @Inject(method = "func_213315_a", at = @At("RETURN"))

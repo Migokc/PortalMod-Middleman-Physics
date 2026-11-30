@@ -421,7 +421,7 @@ public final class PanelMotion {
     }
 
     static boolean walkableSlope(Vector3d normal) {
-        return normal != null && normal.field_72448_b >= .25 && normal.field_72448_b < .998;
+        return normal != null && normal.field_72448_b > SculptureCollision.MIN_WALK_UP && normal.field_72448_b < .998;
     }
 
     private static GelContact propulsionSlopeContact(Entity entity) {
