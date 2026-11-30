@@ -39,6 +39,10 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
 final class PhysicsProbe {
     public static void main(String[] args) throws ReflectiveOperationException, IOException {
+        if (!PanelMotion.walkableSlope(new Vector3d(Math.sin(Math.toRadians(79)), Math.cos(Math.toRadians(79)), 0)))
+            throw new AssertionError("A 79-degree Sculpture must remain walkable up to the 80-degree limit");
+        if (PanelMotion.walkableSlope(new Vector3d(Math.sin(Math.toRadians(81)), Math.cos(Math.toRadians(81)), 0)))
+            throw new AssertionError("An 81-degree Sculpture must remain a solid sliding wall");
         checkRuntimeClasspath(args);
         java.util.Map<String,String> directed=new java.util.HashMap<>();
         directed.put("a","b");directed.put("b","c");directed.put("c","a");
