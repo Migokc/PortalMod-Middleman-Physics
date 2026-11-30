@@ -48,7 +48,7 @@ python build.py
 
 
 
-The output is `build/libs/sableprops-0.15.70.jar`. Use `--launcher` or `--instance` to select another SKlauncher directory or instance. Install the same version in `mods` on the client and server.
+The output is `build/libs/sableprops-0.15.71.jar`. Use `--launcher` or `--instance` to select another SKlauncher directory or instance. Install the same version in `mods` on the client and server.
 
 
 
@@ -102,7 +102,13 @@ Run `python src/test/game/run.py --piston --base-only` for an offscreen GPU prev
 
 
 
-Open a Sculpture with the wrench and select **Animate**. Set the time in seconds, edit the pose, then choose **Add Key** to key Position, Rotation, Scale, and Pivot. Click a key in one track and choose **Delete Key** to remove it. Drag a key to retime it, or drag a key on the **All** row to move everything keyed at that time. Choose a curve and direction on the destination key to control motion into it. Shift-click either setting to cycle backward. Drag an empty part of the timeline or press **Play** to preview the motion with attached pistons.
+Open a Sculpture with the wrench to edit it in the live world. The camera starts at your current view; your body remains in the world and fades smoothly within two blocks. Right-drag to look, use WASD to fly, Space/C for vertical movement, Shift for faster travel, the mouse wheel to move forward/back, and middle-drag to pan. Camera travel is bounded by the current render distance around the player. **Frame** faces the Sculpture from the current viewing direction; **Player view** returns to the player's eyes.
+
+The left toolbar independently toggles Move, Rotate, Scale and Pivot gizmos; several may be visible together. Numeric settings stay on the right. Ctrl/Shift keeps whole-block and angle snapping while dragging. Changes remain a local preview until **Done**; Cancel/Escape restores the saved Sculpture and the original camera. Undo/redo and the animation timeline remain available.
+
+Run `python src/test/game/run.py --editor --base-only` for hidden-client checks of camera entry/restoration, world/player rendering, combined tools, numeric input, projected gizmo dragging, transparency and the distance limit.
+
+Select **Animate** in the editor. Set the time in seconds, edit the pose, then choose **Add Key** to key Position, Rotation, Scale, and Pivot. Click a key in one track and choose **Delete Key** to remove it. Drag a key to retime it, or drag a key on the **All** row to move everything keyed at that time. Choose a curve and direction on the destination key to control motion into it. Shift-click either setting to cycle backward. Drag an empty part of the timeline or press **Play** to preview the motion with attached pistons.
 
 
 

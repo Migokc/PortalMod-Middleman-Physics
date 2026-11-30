@@ -648,6 +648,7 @@ public final class Sculpture extends Block {
 
     public static final class Tile extends TileEntity implements ITickableTileEntity, IndicatorActivated {
         private SculptureTransform transform = SculptureTransform.DEFAULT;
+        private SculptureTransform editorPreview;
         private SculptureAnimation animation;
         private int playhead, previousPlayhead, startPlayhead;
         private long signalTick;
@@ -677,11 +678,16 @@ public final class Sculpture extends Block {
         void lights(boolean value) { lights = value; changed(); }
         @Override public BlockState func_195044_w() { return object == null ? super.func_195044_w() : state(); }
 
+        public void editorPreview(SculptureTransform pose) {
+            if(func_145831_w()==null||!func_145831_w().field_72995_K||editorPreview==pose) return;
+            editorPreview=pose;frame=null;renderBounds=null;visualRevision++;
+        }
         public SculptureTransform transform() {
-            return transform;
+            return editorPreview==null?transform:editorPreview;
         }
 
         public SculptureTransform transform(float partial) {
+            if(editorPreview!=null) return editorPreview;
             return animation == null || previousPlayhead == playhead ? transform
                 : animation.sample(previousPlayhead + (playhead - previousPlayhead) * partial);
         }
@@ -939,7 +945,7 @@ public final class Sculpture extends Block {
 
         PanelFrame frame() {
             if (frame == null) {
-                frame = frame(transform);
+                frame = frame(transform());
             }
             return frame;
         }
@@ -950,7 +956,7 @@ public final class Sculpture extends Block {
         }
 
         PanelFrame frame(float partial) {
-            return previousPlayhead == playhead ? frame() : frame(transform(partial));
+            return editorPreview!=null||previousPlayhead == playhead ? frame() : frame(transform(partial));
         }
 
         Vector3d normal(Direction face) {

@@ -1,0 +1,23 @@
+package dev.sableprops;
+import net.minecraft.util.math.vector.Vector3d;
+import net.minecraft.util.math.AxisAlignedBB;
+final class SculptureCameraProbe {
+    static void check() {
+        SculptureCamera camera=new SculptureCamera(new Vector3d(2,4,8),0,0);
+        Vector3d origin=camera.position;
+        for(int i=0;i<1000;i++) camera.move(.05,1,1,1,24,origin,32);
+        require(camera.position.func_72438_d(origin)<=32.000001,"Diagonal flight escaped render range");
+        camera.move(0,1,0,0,24,origin,16);
+        require(camera.position.func_72438_d(origin)<=16.000001,"Reducing render distance did not clamp an idle camera");
+        camera.look(10000,10000);require(camera.pitch<90,"Camera flipped past vertical");
+        camera.toggle(SculptureTransform.ROTATION);camera.toggle(SculptureTransform.SIZE);
+        require(camera.tool(SculptureTransform.POSITION)&&camera.tool(SculptureTransform.ROTATION)&&camera.tool(SculptureTransform.SIZE),"Tools replaced one another");
+        camera.toggle(SculptureTransform.SIZE);require(camera.tool(SculptureTransform.POSITION)&&!camera.tool(SculptureTransform.SIZE),"Toggle changed unrelated tool");
+        AxisAlignedBB body=new AxisAlignedBB(0,0,0,1,2,1);
+        require(SculptureCamera.bodyAlpha(new Vector3d(.5,1,.5),body)==0,"Inside-body camera obstructed");
+        require(Math.abs(SculptureCamera.bodyAlpha(new Vector3d(2,1,.5),body)-.5)<.001,"Body fade was not smooth at one block");
+        require(SculptureCamera.bodyAlpha(new Vector3d(3,1,.5),body)==1,"Body did not recover opacity at two blocks");
+        System.out.println("SCULPTURE_CAMERA_PASS bounded flight, live distance reduction, combined tools, smooth body fade");
+    }
+    private static void require(boolean ok,String why){if(!ok)throw new AssertionError(why);}
+}

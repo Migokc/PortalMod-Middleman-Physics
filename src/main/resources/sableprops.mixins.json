@@ -120,7 +120,10 @@
     "PanelGelRendererMixin",
     "MoreGelsCoatLayerMixin",
     "DecorationShaftMeshMixin",
-    "DecorationConeSurveyMixin"
+    "DecorationConeSurveyMixin",
+    "EditorRenderTypeAccess",
+    "EditorRenderStateAccess",
+    "EditorTextureAccess"
   ],
   "injectors": {
     "defaultRequire": 1

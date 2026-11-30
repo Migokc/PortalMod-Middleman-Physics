@@ -46,7 +46,10 @@ public final class SculptureGameProbe {
         if (mc.field_71439_g == null || mc.field_71441_e == null || ++ready < 30) return;
         finished = true;
         try {
-            if("glacier".equals(System.getProperty("sableprops.gameSuite"))) {
+            if("editor".equals(System.getProperty("sableprops.gameSuite"))) {
+                if(!dev.sableprops.client.SculptureEditorGameProbe.tick(mc)) {finished=false;return;}
+            }
+            else if("glacier".equals(System.getProperty("sableprops.gameSuite"))) {
                 java.util.concurrent.CompletableFuture<Void> done=new java.util.concurrent.CompletableFuture<>();
                 mc.func_71401_C().execute(()-> {
                     try {TriShotCarryGameProbe.check(mc.func_71401_C().func_241755_D_(),mc.field_71439_g.func_233580_cy_().func_177982_a(6,50,0));GlacierUpdateGameProbe.check(mc.func_71401_C().func_241755_D_(),mc.field_71439_g.func_233580_cy_().func_177982_a(6,25,0));done.complete(null);}

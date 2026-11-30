@@ -33,6 +33,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(value = EntityRendererManager.class, remap = false)
 abstract class EntityRenderDispatcherMixin {
+    @ModifyVariable(method="func_229084_a_",at=@At("HEAD"),argsOnly=true)
+    private IRenderTypeBuffer sableprops$fadeEditorPlayer(IRenderTypeBuffer buffers,Entity entity,double x,double y,double z,float yaw,float partial,MatrixStack stack,IRenderTypeBuffer original,int light) {
+        return dev.sableprops.client.SculptureEditor.fade(entity,buffers);
+    }
+
     @Unique private static final ResourceLocation SABLEPROPS_RADIO = new ResourceLocation("portalmodbetterstuff", "radio");
     @Unique private static final ResourceLocation SABLEPROPS_ADDITIONS_RADIO = new ResourceLocation("portalmodadditions", "radio");
 

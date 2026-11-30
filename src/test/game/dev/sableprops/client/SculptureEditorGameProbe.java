@@ -1,0 +1,141 @@
+package dev.sableprops.client;
+
+import dev.sableprops.*;
+import java.lang.reflect.*;
+import java.nio.file.Paths;
+import java.util.UUID;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.widget.TextFieldWidget;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.entity.Entity;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.vector.Vector3d;
+import net.minecraftforge.registries.ForgeRegistries;
+import org.lwjgl.glfw.GLFW;
+
+/** Drives the actual Screen input handlers in a hidden real world. */
+public final class SculptureEditorGameProbe {
+    private static int phase,ticks,bodyRenders,frames,phaseFrame;
+    private static Sculpture.Tile tile;
+    private static SculptureScreen screen;
+    private static Entity previous;
+    private static Vector3d initialEye;
+    private static SculptureTransform original;
+    private static BlockPos pos;
+    private static final Object LISTENER=new Object() {
+        @net.minecraftforge.eventbus.api.SubscribeEvent public void frame(net.minecraftforge.event.TickEvent.RenderTickEvent event) {
+            if(event.phase==net.minecraftforge.event.TickEvent.Phase.END) frames++;
+        }
+        @net.minecraftforge.eventbus.api.SubscribeEvent public void body(net.minecraftforge.client.event.RenderPlayerEvent.Pre event) {
+            if(event.getPlayer()==Minecraft.func_71410_x().field_71439_g&&SculptureEditor.alpha(event.getPlayer())>.1) bodyRenders++;
+        }
+    };
+    public static boolean tick(Minecraft game)throws Exception {
+        if(++ticks>150) throw new AssertionError("Editor lifecycle timed out");
+        if(phase==0) {
+            previous=game.func_175606_aa();initialEye=game.field_71460_t.func_215316_n().func_216785_c();
+            pos=game.field_71439_g.func_233580_cy_().func_177982_a(0,0,4);
+            game.field_71441_e.func_180501_a(pos,ForgeRegistries.BLOCKS.getValue(new ResourceLocation("sableprops:sculpture")).func_176223_P(),2);
+            tile=Sculpture.at(game.field_71441_e,pos);require(tile!=null,"Missing loaded editor fixture");
+            original=tile.transform();
+            SculptureScreen.open(GelHelperNetwork.worldId(game.field_71441_e),pos,UUID.randomUUID(),original,null);
+            screen=(SculptureScreen)game.field_71462_r;
+            require(screen.cameraState().position.func_72438_d(initialEye)<1e-5,"Camera did not start at the current view");
+            require(game.func_175606_aa()!=game.field_71439_g,"Editor still uses the player's body as its camera");
+            screen.func_231044_a_(20,40,0);screen.func_231048_c_(20,40,0);
+            screen.func_231044_a_(20,88,0);screen.func_231048_c_(20,88,0);
+            require(screen.cameraState().tool(SculptureTransform.SIZE)&&screen.cameraState().tool(SculptureTransform.POSITION)&&screen.cameraState().tool(SculptureTransform.ROTATION),"Toolbar modes are still exclusive");
+            Field fields=SculptureScreen.class.getDeclaredField("fields");fields.setAccessible(true);
+            TextFieldWidget field=((TextFieldWidget[][])fields.get(screen))[SculptureTransform.SIZE][0];
+            screen.func_231044_a_(field.field_230690_l_+3,field.field_230691_m_+3,0);screen.func_231048_c_(field.field_230690_l_+3,field.field_230691_m_+3,0);
+            screen.func_231046_a_(GLFW.GLFW_KEY_HOME,0,0);
+            for(int i=0;i<8;i++) screen.func_231046_a_(GLFW.GLFW_KEY_DELETE,0,0);
+            screen.func_231042_a_('8',0);screen.func_231042_a_('0',0);
+            screen.func_231044_a_(screen.field_230708_k_*.5,screen.field_230709_l_*.5,0);screen.func_231048_c_(screen.field_230708_k_*.5,screen.field_230709_l_*.5,0);
+            screen.cameraState().position=initialEye.func_72441_c(5,3,-6);
+            Vector3d delta=new Vector3d(pos.func_177958_n()+2,pos.func_177956_o()+.5,pos.func_177952_p()+.5).func_178788_d(screen.cameraState().position);
+            screen.cameraState().yaw=(float)Math.toDegrees(Math.atan2(-delta.field_72450_a,delta.field_72449_c));
+            screen.cameraState().pitch=(float)Math.toDegrees(Math.atan2(-delta.field_72448_b,Math.hypot(delta.field_72450_a,delta.field_72449_c)));
+            net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(LISTENER);
+            phase=1;ticks=0;phaseFrame=frames;return false;
+        }
+        if(phase==1&&frames-phaseFrame>=4) {
+            require(game.field_71460_t.func_215316_n().func_216785_c().func_72438_d(screen.cameraState().position)<1e-4,"World camera added third-person/eye-height offsets");
+            require(tile.transform().component(SculptureTransform.SIZE,0)==80,"Numeric editor input did not reach live preview");
+            require(SculptureTransform.read(tile.func_189517_E_().func_74775_l("Transform")).component(SculptureTransform.SIZE,0)==original.component(SculptureTransform.SIZE,0),"Preview modified serialized state before Done");
+            require(bodyRenders>0,"The player body was not rendered in the real world");
+            checkFadeBuffer();checkFontFade();
+            snapshot(game,"sculpture-editor-world.png");
+            // Use projected handle position, then deliver a real mouse drag.
+            Field mode=SculptureScreen.class.getDeclaredField("mode");mode.setAccessible(true);mode.setInt(screen,SculptureTransform.POSITION);
+            Method end=SculptureScreen.class.getDeclaredMethod("handleEnd",int.class);end.setAccessible(true);
+            Vector3d handle=(Vector3d)end.invoke(screen,0);
+            double before=tile.transform().component(SculptureTransform.POSITION,0);
+            screen.func_231044_a_(handle.field_72450_a,handle.field_72448_b,0);
+            screen.func_231045_a_(handle.field_72450_a+20,handle.field_72448_b,0,20,0);
+            screen.func_231048_c_(handle.field_72450_a+20,handle.field_72448_b,0);
+            screen.advance();require(tile.transform().component(SculptureTransform.POSITION,0)!=before,"Projected position gizmo drag did not edit the Sculpture");
+            screen.func_231046_a_(GLFW.GLFW_KEY_W,0,0);
+            phase=2;ticks=0;phaseFrame=frames;return false;
+        }
+        if(phase==2&&frames-phaseFrame>=3) {
+            screen.func_223281_a_(GLFW.GLFW_KEY_W,0,0);
+            screen.func_231044_a_(screen.field_230708_k_-Math.max(112,Math.min(154,screen.field_230708_k_/4)),12,0);screen.func_231048_c_(screen.field_230708_k_-Math.max(112,Math.min(154,screen.field_230708_k_/4)),12,0);
+            Field animated=SculptureScreen.class.getDeclaredField("animate");animated.setAccessible(true);
+            require(animated.getBoolean(screen),"Animation toolbar button did not open the timeline");
+            phase=3;ticks=0;phaseFrame=frames;return false;
+        }
+        if(phase==3&&frames-phaseFrame>=3) {
+            require(game.field_71462_r==screen&&game.func_175606_aa()!=game.field_71439_g,"Animation tab lost the free camera");
+            snapshot(game,"sculpture-editor-animation.png");
+            screen.cameraState().position=game.field_71439_g.func_213303_ch().func_72441_c(1.3,1,0);
+            screen.cameraState().yaw=90;screen.cameraState().pitch=0;
+            phase=4;ticks=0;phaseFrame=frames;return false;
+        }
+        if(phase==4&&frames-phaseFrame>=3) {
+            require(SculptureEditor.alpha(game.field_71439_g)>.1&&SculptureEditor.alpha(game.field_71439_g)<.9,"Near player did not become partially transparent");
+            snapshot(game,"sculpture-editor-fade.png");
+            screen.cameraState().position=initialEye.func_72441_c(10000,10000,10000);screen.advance();
+            require(screen.cameraState().position.func_72438_d(game.field_71439_g.func_174824_e(1))<=game.field_71474_y.field_151451_c*16+.001,"Editor escaped the configured render distance");
+            game.func_147108_a(null);
+            require(game.func_175606_aa()==previous,"Closing editor did not restore the prior camera");
+            require(tile.transform().write().equals(original.write()),"Cancel retained the preview geometry");
+            net.minecraftforge.common.MinecraftForge.EVENT_BUS.unregister(LISTENER);
+            game.field_71441_e.func_180501_a(pos,net.minecraft.block.Blocks.field_150350_a.func_176223_P(),2);
+            System.out.println("SCULPTURE_EDITOR_GAME_PASS current-view entry, real player body, combined toolbar tools, typed preview, projected gizmo drag, bounded flight, transparent equipment, cancel restoration");
+            return true;
+        }
+        return false;
+    }
+    private static void checkFadeBuffer() {
+        final int[] alpha={-1};final RenderType[] selected={null};
+        final com.mojang.blaze3d.vertex.IVertexBuilder[] vertex={null};
+        vertex[0]=(com.mojang.blaze3d.vertex.IVertexBuilder)Proxy.newProxyInstance(SculptureEditorGameProbe.class.getClassLoader(),new Class[]{com.mojang.blaze3d.vertex.IVertexBuilder.class},(o,m,a)->{
+            if(m.getName().equals("func_225586_a_")) alpha[0]=(Integer)a[3];
+            return m.getReturnType()==void.class?null:vertex[0];
+        });
+        EditorFadeBuffer fade=new EditorFadeBuffer(type->{selected[0]=type;return vertex[0];},.5f);
+        for(String texture:new String[]{"minecraft:textures/entity/steve.png","minecraft:textures/models/armor/iron_layer_1.png"}) {
+            fade.getBuffer(RenderType.func_228638_b_(new ResourceLocation(texture))).func_225586_a_(255,255,255,255);
+            require(alpha[0]==128,"Skin/equipment vertex alpha was not faded: "+alpha[0]);
+            selected[0].func_228547_a_();
+            try {
+                require(org.lwjgl.opengl.GL11.glIsEnabled(org.lwjgl.opengl.GL11.GL_BLEND),"Avatar render state did not enable blending");
+                require(!org.lwjgl.opengl.GL11.glGetBoolean(org.lwjgl.opengl.GL11.GL_DEPTH_WRITEMASK),"Faded avatar hides transparent objects behind it");
+            } finally {selected[0].func_228549_b_();}
+        }
+    }
+    private static void checkFontFade() {
+        net.minecraft.client.renderer.BufferBuilder geometry=new net.minecraft.client.renderer.BufferBuilder(256);
+        EditorFadeBuffer fade=new EditorFadeBuffer(type->{geometry.func_181668_a(type.func_228664_q_(),type.func_228663_p_());return geometry;},.5f);
+        com.mojang.blaze3d.vertex.IVertexBuilder vertex=fade.getBuffer(RenderType.func_228658_l_(new ResourceLocation("minecraft:textures/font/ascii.png")));
+        for(int i=0;i<4;i++) vertex.func_225582_a_(i%2,i/2,0).func_225586_a_(255,255,255,255).func_225583_a_(0,0).func_225587_b_(240,240).func_181675_d();
+        geometry.func_178977_d();
+    }
+    private static void snapshot(Minecraft game,String name)throws Exception {
+        net.minecraft.client.shader.Framebuffer frame=game.func_147110_a();
+        try(net.minecraft.client.renderer.texture.NativeImage image=net.minecraft.util.ScreenShotHelper.func_198052_a(frame.field_147621_c,frame.field_147618_d,frame)) {image.func_209270_a(Paths.get(name));}
+    }
+    private static void require(boolean ok,String why){if(!ok)throw new AssertionError(why);}
+}

@@ -3,7 +3,6 @@ package dev.sableprops.client;
 import com.mojang.blaze3d.matrix.MatrixStack;
 import com.mojang.blaze3d.systems.RenderSystem;
 import dev.sableprops.GelHelperNetwork;
-import dev.sableprops.HydraulicPiston;
 import dev.sableprops.PropGeometry;
 import dev.sableprops.Sculpture;
 import dev.sableprops.SculptureAnimation;
@@ -18,20 +17,14 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.TextFieldWidget;
 import net.minecraft.client.gui.widget.button.Button;
-import net.minecraft.client.renderer.BufferBuilder;
-import net.minecraft.client.renderer.IRenderTypeBuffer;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.vector.Quaternion;
 import net.minecraft.util.math.vector.Vector3d;
-import net.minecraft.util.math.vector.Vector3f;
 import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.StringTextComponent;
 import net.minecraft.util.text.TranslationTextComponent;
 import org.lwjgl.glfw.GLFW;
-import org.lwjgl.opengl.GL11;
 
 import static dev.sableprops.SculptureAnimation.ALL_TRACKS;
 import static dev.sableprops.SculptureTransform.PIVOT;
@@ -44,7 +37,8 @@ public final class SculptureScreen extends Screen {
     private static final int[] AXIS_COLORS = {0xffff625f, 0xff66d876, 0xff63a9ff};
     private static final String[] AXES = {"X", "Y", "Z"};
     private static final int RING_SEGMENTS = 48;
-    private static final int SIDEBAR = 154;
+    private int sidebar = 154;
+    private int toolStep=28,toolHeight=24;
     private static final int LEFT = 8, TOP = 30;
     private static final int ROW_HEIGHT = 10;
     private static final int[] TRACKS = {ALL_TRACKS, POSITION, ROTATION, SIZE, PIVOT};
@@ -53,8 +47,14 @@ public final class SculptureScreen extends Screen {
     private final Sculpture.Tile tile;
     private final UUID token;
     private final Vector3d anchor;
-    private final SculptureScene scene;
-    private final IRenderTypeBuffer.Impl buffers = IRenderTypeBuffer.func_228455_a_(new BufferBuilder(65536));
+    private final dev.sableprops.SculptureCamera flight;
+    private final net.minecraft.entity.Entity previousCamera;
+    private final net.minecraft.entity.item.ArmorStandEntity viewEntity;
+    private final java.util.Set<Integer> movement=new java.util.HashSet<>();
+    private net.minecraft.util.math.vector.Matrix4f viewMatrix,projectionMatrix;
+    private Vector3d renderedCamera;
+    private long lastFrame;
+    private boolean closed;
     private final TextFieldWidget[][] fields = new TextFieldWidget[4][3];
     private final Button[] selectors = new Button[4];
     private SculptureHistory history = new SculptureHistory();
@@ -70,16 +70,12 @@ public final class SculptureScreen extends Screen {
     private Button play, capture, remove, curveButton, directionButton;
     private SculptureTransform editStart;
     private TextFieldWidget editingField;
-    private Vector3d focus;
-    private float yaw = -38, pitch = 28;
-    private double zoom = 1;
     private int right, bottom, controls;
     private int mode = POSITION;
     private int draggingButton = -1;
     private Handle dragHandle;
     private double dragValue, originalValue;
     private boolean syncing;
-    private boolean contextVisible = true;
     private Button save;
 
     private SculptureScreen(Sculpture.Tile tile, UUID token, SculptureTransform pose, SculptureAnimation animation) {
@@ -89,8 +85,14 @@ public final class SculptureScreen extends Screen {
         this.pose = pose;
         this.animation = animation;
         anchor = Vector3d.func_237491_b_(tile.func_174877_v());
-        focus = center();
-        scene = new SculptureScene(tile.func_145831_w(), tile.func_174877_v());
+        Minecraft game=Minecraft.func_71410_x();
+        net.minecraft.client.renderer.ActiveRenderInfo camera=game.field_71460_t.func_215316_n();
+        previousCamera=game.func_175606_aa();
+        flight=new dev.sableprops.SculptureCamera(camera.func_216785_c(),camera.func_216778_f(),camera.func_216777_e());
+        viewEntity=new net.minecraft.entity.item.ArmorStandEntity(game.field_71441_e,0,0,0);
+        updateViewEntity();
+        game.func_175607_a(viewEntity);
+        tile.editorPreview(pose);
     }
 
     public static void open(ResourceLocation dimension, BlockPos pos, UUID token, SculptureTransform pose, SculptureAnimation animation) {
@@ -98,6 +100,7 @@ public final class SculptureScreen extends Screen {
         if (game.field_71441_e != null && dimension.equals(GelHelperNetwork.worldId(game.field_71441_e))) {
             TileEntity tile = Sculpture.at(game.field_71441_e, pos);
             if (tile instanceof Sculpture.Tile) {
+                if(game.field_71462_r instanceof SculptureScreen) game.func_147108_a(null);
                 game.func_147108_a(new SculptureScreen((Sculpture.Tile) tile, token, pose, animation));
             }
         }
@@ -110,18 +113,23 @@ public final class SculptureScreen extends Screen {
         dragHandle = null;
         draggingTimeline = false;
         movingKey = -1;
-        right = field_230708_k_ - SIDEBAR - 17;
+        sidebar=Math.max(112,Math.min(154,field_230708_k_/4));
+        right = field_230708_k_ - sidebar - 17;
         bottom = field_230709_l_ - (animate ? 145 : 31);
         controls = right + 8;
+        toolStep=Math.min(28,Math.max(16,(bottom-TOP)/4));toolHeight=Math.min(24,toolStep-2);
         int row = Math.max(32, Math.min(43, (field_230709_l_ - 31 - TOP) / 4));
-        func_230480_a_(new Button(controls, 7, SIDEBAR, 16, label(animate ? "transform_tab" : "animate_tab"), button -> toggleAnimation()));
+        func_230480_a_(new Button(controls, 7, sidebar, 16, label(animate ? "transform_tab" : "animate_tab"), button -> toggleAnimation()));
         for (int kind = 0; kind < MODES.length; kind++) {
             final int fieldMode = kind;
             int y = TOP + kind * row;
-            selectors[kind] = func_230480_a_(new Button(controls, y, SIDEBAR, 15, modeLabel(kind), button -> select(fieldMode)));
+
+            selectors[kind] = func_230480_a_(new Button(LEFT, TOP+kind*toolStep, 28, toolHeight, modeLabel(kind), button -> {
+                finishEdit();flight.toggle(fieldMode);select(fieldMode);
+            }));
             for (int axis = 0; axis < 3; axis++) {
                 final int fieldAxis = axis;
-                TextFieldWidget field = new TextFieldWidget(field_230712_o_, controls + axis * 52 + 10, y + 17, 40, 15,
+                TextFieldWidget field = new TextFieldWidget(field_230712_o_, controls + axis * (sidebar/3) + 9, y + 17, sidebar/3-11, 15,
                     label(MODES[kind] + "_" + AXES[axis].toLowerCase(Locale.ROOT)));
                 field.func_146203_f(11);
                 field.func_200675_a(value -> value.matches(fieldMode == ROTATION ? "-?[0-9]*(\\.[0-9]*)?" : "-?[0-9]*"));
@@ -146,14 +154,16 @@ public final class SculptureScreen extends Screen {
         }
         int buttons = field_230709_l_ - 23;
         func_230480_a_(new Button(LEFT, buttons, 48, 18, label("frame"), button -> {
-            focus = center();
-            zoom = 1;
+            Vector3d target=center();
+            double distance=Math.max(3,pose.vector(SIZE).func_72433_c()*1.15);
+            flight.position=dev.sableprops.SculptureCamera.limit(target.func_178788_d(flight.forward().func_186678_a(distance)),playerOrigin(),cameraRadius());
+            updateViewEntity();
         }));
-        func_230480_a_(new Button(LEFT + 52, buttons, 73, 18, label(contextVisible ? "context_on" : "context_off"), button -> {
-            contextVisible = !contextVisible;
-            button.func_238482_a_(label(contextVisible ? "context_on" : "context_off"));
+        func_230480_a_(new Button(LEFT+52,buttons,62,18,label("reset_view"),button->{
+            flight.position=playerOrigin();flight.yaw=field_230706_i_.field_71439_g.field_70177_z;flight.pitch=field_230706_i_.field_71439_g.field_70125_A;
+            updateViewEntity();
         }));
-        save = func_230480_a_(new Button(controls, buttons, 75, 18, new TranslationTextComponent("gui.done"), button -> {
+        save = func_230480_a_(new Button(controls, buttons, (sidebar-4)/2, 18, new TranslationTextComponent("gui.done"), button -> {
             if (animate) {
                 captureChanges();
             } else if (animation != null) {
@@ -163,7 +173,7 @@ public final class SculptureScreen extends Screen {
             SculptureNetwork.save(token, rest, animation);
             func_231175_as__();
         }));
-        func_230480_a_(new Button(controls + 79, buttons, 75, 18,
+        func_230480_a_(new Button(controls + (sidebar+4)/2, buttons, (sidebar-4)/2, 18,
             new TranslationTextComponent("gui.cancel"), button -> func_231175_as__()));
         select(mode);
         if (animate) {
@@ -310,9 +320,7 @@ public final class SculptureScreen extends Screen {
         }
     }
 
-    private ITextComponent modeLabel(int kind) {
-        return new StringTextComponent((mode == kind ? "› " : "") + label(MODES[kind]).getString());
-    }
+    private ITextComponent modeLabel(int kind) {return new StringTextComponent("");}
 
     private static ITextComponent label(String key) {
         return new TranslationTextComponent("gui.sableprops.sculpture." + key);
@@ -392,49 +400,83 @@ public final class SculptureScreen extends Screen {
             showPose(key == GLFW.GLFW_KEY_Z && !func_231173_s_() ? history.undo(pose) : history.redo(pose));
             return true;
         }
+        if(!(func_241217_q_() instanceof TextFieldWidget)&&cameraKey(key)) {movement.add(key);return true;}
         if (key == GLFW.GLFW_KEY_TAB && dragHandle == null) {
             finishEdit();
         }
         return super.func_231046_a_(key, scanCode, modifiers);
     }
 
+    private static boolean cameraKey(int key) {
+        return key == GLFW.GLFW_KEY_W || key == GLFW.GLFW_KEY_A || key == GLFW.GLFW_KEY_S || key == GLFW.GLFW_KEY_D
+             || key == GLFW.GLFW_KEY_SPACE || key == GLFW.GLFW_KEY_C || key == GLFW.GLFW_KEY_LEFT_SHIFT || key == GLFW.GLFW_KEY_RIGHT_SHIFT;
+    }
+    @Override public boolean func_223281_a_(int key,int scan,int modifiers) {movement.remove(key);return super.func_223281_a_(key,scan,modifiers);}
+
     private Vector3d center() {
         return pose.worldPoint(anchor, pose.box().func_189972_c());
     }
 
     private double pixelsPerBlock() {
-        double size = Math.max(1, pose.vector(SIZE).func_72433_c());
-        return Math.max(6, Math.min(right - LEFT, bottom - TOP) / (size + 11)) * zoom;
-    }
-
-    private Quaternion camera() {
-        Quaternion orbit = Vector3f.field_229179_b_.func_229187_a_(pitch);
-        orbit.func_195890_a(Vector3f.field_229181_d_.func_229187_a_(yaw));
-        return orbit;
+        double distance=Math.max(.1,flight.position.func_72438_d(gizmoOrigin()));
+        double fov=field_230706_i_.field_71474_y.field_74334_X;
+        return field_230709_l_/(2*Math.tan(Math.toRadians(fov)*.5)*distance);
     }
 
     private Vector3d projection(Vector3d point) {
-        Vector3d offset = PropGeometry.rotate(camera(), point.func_178788_d(focus));
-        double scale = pixelsPerBlock();
-        return new Vector3d((LEFT + right) * .5 + offset.field_72450_a * scale,
-            (TOP + bottom) * .5 - offset.field_72448_b * scale, offset.field_72449_c);
+        if(viewMatrix==null||projectionMatrix==null||renderedCamera==null) return new Vector3d(0,0,-1);
+        Vector3d offset=point.func_178788_d(renderedCamera);
+        net.minecraft.util.math.vector.Vector4f v=new net.minecraft.util.math.vector.Vector4f((float)offset.field_72450_a,(float)offset.field_72448_b,(float)offset.field_72449_c,1);
+        v.func_229372_a_(viewMatrix);v.func_229372_a_(projectionMatrix);
+        if(v.func_195915_d()<=.01) return new Vector3d(0,0,-1);
+        return new Vector3d((v.func_195910_a()/v.func_195915_d()+1)*field_230708_k_*.5,
+            (1-v.func_195913_b()/v.func_195915_d())*field_230709_l_*.5,v.func_195915_d());
+    }
+    void captureView(net.minecraft.util.math.vector.Matrix4f view,net.minecraft.util.math.vector.Matrix4f projection,Vector3d position) {
+        viewMatrix=new net.minecraft.util.math.vector.Matrix4f(view);projectionMatrix=new net.minecraft.util.math.vector.Matrix4f(projection);renderedCamera=position;
+    }
+    public boolean ownsCamera(net.minecraft.entity.Entity entity) {return !closed&&entity==viewEntity;}
+    public dev.sableprops.SculptureCamera cameraState() {return flight;}
+    private Vector3d playerOrigin() {return field_230706_i_.field_71439_g.func_174824_e(1);}
+    private double cameraRadius() {return Math.max(2,field_230706_i_.field_71474_y.field_151451_c)*16d;}
+    private void updateViewEntity() {
+        viewEntity.func_70107_b(flight.position.field_72450_a,flight.position.field_72448_b,flight.position.field_72449_c);
+        viewEntity.field_70142_S=viewEntity.field_70169_q=flight.position.field_72450_a;
+        viewEntity.field_70137_T=viewEntity.field_70167_r=flight.position.field_72448_b;
+        viewEntity.field_70136_U=viewEntity.field_70166_s=flight.position.field_72449_c;
+        viewEntity.field_70177_z=viewEntity.field_70126_B=flight.yaw;viewEntity.field_70125_A=viewEntity.field_70127_C=flight.pitch;
+    }
+    void advance() {
+        if(closed||field_230706_i_.field_71439_g==null||field_230706_i_.field_71441_e!=tile.func_145831_w()||!field_230706_i_.field_71439_g.func_70089_S()||Sculpture.at(tile.func_145831_w(),tile.func_174877_v())!=tile) {
+            field_230706_i_.func_147108_a(null);return;
+        }
+        if(func_241217_q_() instanceof TextFieldWidget) movement.clear();
+        long now=System.nanoTime();double dt=lastFrame==0?0:(now-lastFrame)*1e-9;lastFrame=now;
+        flight.move(dt,(movement.contains(GLFW.GLFW_KEY_W)?1:0)-(movement.contains(GLFW.GLFW_KEY_S)?1:0),
+            (movement.contains(GLFW.GLFW_KEY_D)?1:0)-(movement.contains(GLFW.GLFW_KEY_A)?1:0),
+            (movement.contains(GLFW.GLFW_KEY_SPACE)?1:0)-(movement.contains(GLFW.GLFW_KEY_C)?1:0),
+            movement.contains(GLFW.GLFW_KEY_LEFT_SHIFT)||movement.contains(GLFW.GLFW_KEY_RIGHT_SHIFT)?24:7,playerOrigin(),cameraRadius());
+        updateViewEntity();tile.editorPreview(playbackStart==0?pose:animation.sample(shownTime()));
     }
 
     private boolean inViewport(double x, double y) {
-        return x >= LEFT && x < right && y >= TOP && y < bottom;
+        return x >= LEFT+36 && x < right && y >= TOP && y < bottom;
     }
 
     @Override
     public void func_230430_a_(MatrixStack stack, int mouseX, int mouseY, float partial) {
-        func_238467_a_(stack, 0, 0, field_230708_k_, field_230709_l_, 0xff161b23);
-        func_238467_a_(stack, LEFT, TOP, right, bottom, 0xff2a3340);
-        func_238476_c_(stack, field_230712_o_, func_231171_q_().getString(), LEFT, 9, 0xfff0f4f8);
-        func_238476_c_(stack, field_230712_o_, label("controls").getString(), LEFT, 19, 0xffaabbd0);
-        renderScene(stack);
+        func_238467_a_(stack,controls-5,0,field_230708_k_,field_230709_l_,0xd9161b23);
+        func_238467_a_(stack,LEFT-3,TOP-4,LEFT+32,TOP+toolStep*4,0xb5161b23);
+        if(animate) func_238467_a_(stack,LEFT-3,bottom, right+3,field_230709_l_-26,0xd9161b23);
+        func_238476_c_(stack,field_230712_o_,label("free_controls").getString(),LEFT,8,0xffd0dbe8);
+        func_238476_c_(stack,field_230712_o_,label("free_vertical").getString(),LEFT,19,0xffaabbd0);
+        if(playbackStart==0) drawGizmos(stack);
         super.func_230430_a_(stack, mouseX, mouseY, partial);
         if (animate) {
             renderTimeline(stack, mouseX, mouseY, partial);
         }
+        for(int kind=0;kind<4;kind++) drawToolIcon(stack,kind);
+        for(int kind=0;kind<MODES.length;kind++) func_238476_c_(stack,field_230712_o_,label(MODES[kind]).getString(),controls,fields[kind][0].field_230691_m_-14,0xffd0dbe8);
         for (TextFieldWidget[] triplet : fields) {
             for (int axis = 0; axis < 3; axis++) {
                 TextFieldWidget field = triplet[axis];
@@ -442,6 +484,25 @@ public final class SculptureScreen extends Screen {
                     AXIS_COLORS[axis]);
                 field.func_230430_a_(stack, mouseX, mouseY, partial);
             }
+        }
+        for(int kind=0;kind<4;kind++) if(selectors[kind].func_231047_b_(mouseX,mouseY)) func_238652_a_(stack,label("tool_"+MODES[kind]),mouseX,mouseY);
+    }
+
+    private void drawToolIcon(MatrixStack stack,int kind) {
+        int x=LEFT+14,y=TOP+kind*toolStep+toolHeight/2,color=flight.tool(kind)?0xff9bd4ff:0xffa0a8b0;
+        if(flight.tool(kind)) func_238467_a_(stack,LEFT, TOP+kind*toolStep,LEFT+2,TOP+kind*toolStep+toolHeight,0xff59b8ff);
+        if(kind==POSITION||kind==PIVOT) {
+            func_238467_a_(stack,x-6,y-1,x+7,y+1,color);func_238467_a_(stack,x-1,y-6,x+1,y+7,color);
+            if(kind==POSITION) {
+                for(int i=0;i<3;i++) {func_238467_a_(stack,x+4+i,y-3+i,x+5+i,y+4-i,color);func_238467_a_(stack,x-3+i,y-6+i,x+4-i,y-5+i,color);}
+            } else func_238467_a_(stack,x-2,y-2,x+3,y+3,0xffffdf9c);
+        } else if(kind==SIZE) {
+            func_238467_a_(stack,x-6,y-6,x+6,y-5,color);func_238467_a_(stack,x-6,y+5,x+6,y+6,color);
+            func_238467_a_(stack,x-6,y-6,x-5,y+6,color);func_238467_a_(stack,x+5,y-6,x+6,y+6,color);
+            line(stack,new Vector3d(x-3,y+3,1),new Vector3d(x+3,y-3,1),color);
+        } else {
+            for(int i=0;i<20;i++) {double a=i*Math.PI/12,b=(i+1)*Math.PI/12;line(stack,new Vector3d(x+Math.cos(a)*6,y+Math.sin(a)*6,1),new Vector3d(x+Math.cos(b)*6,y+Math.sin(b)*6,1),color);}
+            func_238467_a_(stack,x+2,y-7,x+7,y-5,color);
         }
     }
 
@@ -507,51 +568,17 @@ public final class SculptureScreen extends Screen {
         return selected;
     }
 
-    private void renderScene(MatrixStack stack) {
-        if (right <= LEFT || bottom <= TOP) {
-            return;
-        }
-        MainWindow window = Minecraft.func_71410_x().func_228018_at_();
-        double guiScale = window.func_198100_s();
-        RenderSystem.enableScissor((int) (LEFT * guiScale), window.func_198091_l() - (int) (bottom * guiScale),
-            (int) ((right - LEFT) * guiScale), (int) ((bottom - TOP) * guiScale));
-        RenderSystem.enableDepthTest();
-        RenderSystem.depthMask(true);
-        RenderSystem.clear(GL11.GL_DEPTH_BUFFER_BIT, Minecraft.field_142025_a);
-        stack.func_227860_a_();
-        stack.func_227861_a_((LEFT + right) * .5, (TOP + bottom) * .5, 500);
-        float scale = (float) pixelsPerBlock();
-        stack.func_227862_a_(scale, -scale, scale);
-        stack.func_227863_a_(camera());
-        SculptureTransform visual = playbackStart == 0 ? pose : animation.sample(shownTime());
-        if (contextVisible) {
-            scene.update(visual.worldPoint(anchor, visual.box().func_189972_c()), visual.surroundingsRadius());
-            scene.render(stack, focus);
-        }
-        Vector3d position = anchor.func_178788_d(focus);
-        stack.func_227861_a_(position.field_72450_a, position.field_72448_b, position.field_72449_c);
-        SculptureRenderer.render(tile, visual, stack, buffers, 15728880, OverlayTexture.field_229196_a_);
-        HydraulicPiston.previewAttached(tile, visual, (piston, pistonPose) -> {
-            Vector3d offset = Vector3d.func_237491_b_(piston.func_174877_v()).func_178788_d(anchor);
-            stack.func_227860_a_();
-            stack.func_227861_a_(offset.field_72450_a, offset.field_72448_b, offset.field_72449_c);
-            HydraulicPistonRenderer.render(piston, pistonPose, stack, buffers, OverlayTexture.field_229196_a_);
-            stack.func_227865_b_();
-        });
-        buffers.func_228461_a_();
-        stack.func_227865_b_();
-        RenderSystem.disableDepthTest();
-        if (contextVisible && !scene.ready()) {
-            func_238475_b_(stack, field_230712_o_, label("loading"), LEFT + 5, TOP + 5, 0xffb1bfce);
-        }
-        if (playbackStart == 0) {
-            drawGizmo(stack);
-        }
-        RenderSystem.disableScissor();
+    private void drawGizmos(MatrixStack stack) {
+        MainWindow window=field_230706_i_.func_228018_at_();double scale=window.func_198100_s();
+        RenderSystem.enableScissor((int)((LEFT+36)*scale),window.func_198091_l()-(int)(bottom*scale),(int)(Math.max(0,right-LEFT-36)*scale),(int)(Math.max(0,bottom-TOP)*scale));
+        int selected=mode;
+        try {for(int kind=0;kind<4;kind++) if(flight.tool(kind)) {mode=kind;drawGizmo(stack);}}
+        finally {mode=selected;RenderSystem.disableScissor();}
     }
 
     private void drawGizmo(MatrixStack stack) {
         Vector3d origin = projection(gizmoOrigin());
+        if(origin.field_72449_c<0) return;
         int x = (int) Math.round(origin.field_72450_a), y = (int) Math.round(origin.field_72448_b);
         func_238467_a_(stack, x - 2, y - 2, x + 3, y + 3, 0xffffe09e);
         for (int axis = 0; axis < 3; axis++) {
@@ -573,7 +600,8 @@ public final class SculptureScreen extends Screen {
     }
 
     private static void line(MatrixStack stack, Vector3d a, Vector3d b, int color) {
-        int steps = Math.max(1, (int) Math.ceil(Math.hypot(b.field_72450_a - a.field_72450_a, b.field_72448_b - a.field_72448_b) / 2));
+        if(a.field_72449_c<=0||b.field_72449_c<=0) return;
+        int steps = Math.min(2048,Math.max(1, (int) Math.ceil(Math.hypot(b.field_72450_a - a.field_72450_a, b.field_72448_b - a.field_72448_b) / 2)));
         for (int i = 0; i <= steps; i++) {
             double t = i / (double) steps;
             int x = (int) Math.round(a.field_72450_a + (b.field_72450_a - a.field_72450_a) * t);
@@ -587,7 +615,7 @@ public final class SculptureScreen extends Screen {
     }
 
     private Vector3d handleEnd(int axis) {
-        return projection(gizmoOrigin().func_178787_e(pose.worldAxis(mode, axis).func_186678_a(47 / pixelsPerBlock())));
+        return projection(gizmoOrigin().func_178787_e(pose.worldAxis(mode, axis).func_186678_a((mode==POSITION?66:mode==SIZE?47:30) / pixelsPerBlock())));
     }
 
     private Vector3d ringPoint(int axis, double angle) {
@@ -599,10 +627,19 @@ public final class SculptureScreen extends Screen {
         return projection(gizmoOrigin().func_178787_e(ring.func_186678_a((28 + axis * 9) / pixelsPerBlock())));
     }
 
-    private Handle pickHandle(double x, double y) {
+    private Handle pickHandle(double x,double y) {
+        Handle closest=null;double distance=9;int selected=mode;
+        for(int kind=0;kind<4;kind++) if(flight.tool(kind)) {
+            mode=kind;Handle hit=pickModeHandle(x,y);
+            if(hit!=null&&hit.distance<distance) {closest=hit;distance=hit.distance;}
+        }
+        mode=selected;return closest;
+    }
+    private Handle pickModeHandle(double x, double y) {
         Handle best = null;
         double distance = 8;
         Vector3d origin = projection(gizmoOrigin());
+        if(origin.field_72449_c<=0) return null;
         for (int axis = 0; axis < 3; axis++) {
             if (mode != ROTATION) {
                 Vector3d end = handleEnd(axis);
@@ -611,7 +648,7 @@ public final class SculptureScreen extends Screen {
                     Vector3d axisEnd = projection(gizmoOrigin().func_178787_e(pose.worldAxis(mode, axis)));
                     double dx = axisEnd.field_72450_a - origin.field_72450_a, dy = axisEnd.field_72448_b - origin.field_72448_b;
                     if (dx * dx + dy * dy > 1) {
-                        best = new Handle(axis, dx / 16, dy / 16);
+                        best = new Handle(mode,axis,dx/16,dy/16,gap);
                         distance = gap;
                     }
                 }
@@ -624,7 +661,7 @@ public final class SculptureScreen extends Screen {
                 if (gap < distance) {
                     Vector3d tangent = ringPoint(axis, angle + Math.PI / 180).func_178788_d(point);
                     if (tangent.field_72450_a * tangent.field_72450_a + tangent.field_72448_b * tangent.field_72448_b > .0025) {
-                        best = new Handle(axis, tangent.field_72450_a, tangent.field_72448_b);
+                        best = new Handle(mode,axis,tangent.field_72450_a,tangent.field_72448_b,gap);
                         distance = gap;
                     }
                 }
@@ -675,7 +712,7 @@ public final class SculptureScreen extends Screen {
         dragHandle = button == 0 && playbackStart == 0 ? pickHandle(x, y) : null;
         dragValue = 0;
         if (dragHandle != null) {
-            editStart = pose;
+            mode=dragHandle.mode;select(mode);editStart = pose;
             originalValue = pose.component(mode, dragHandle.axis);
         }
         return true;
@@ -706,12 +743,10 @@ public final class SculptureScreen extends Screen {
             syncing = false;
             validate();
         } else if (button == 2) {
-            Quaternion inverse = camera();
-            inverse.func_195892_e();
-            focus = focus.func_178788_d(PropGeometry.rotate(inverse, new Vector3d(dx, -dy, 0).func_186678_a(1 / pixelsPerBlock())));
-        } else {
-            yaw = (yaw + (float) dx * .65f) % 360;
-            pitch = Math.max(-89, Math.min(89, pitch + (float) dy * .65f));
+            flight.position=dev.sableprops.SculptureCamera.limit(flight.position.func_178787_e(flight.right().func_186678_a(-dx*.025)).func_72441_c(0,dy*.025,0),playerOrigin(),cameraRadius());
+            updateViewEntity();
+        } else if(button==1) {
+            flight.look(dx,dy);updateViewEntity();
         }
         return true;
     }
@@ -750,7 +785,7 @@ public final class SculptureScreen extends Screen {
         if (!inViewport(x, y)) {
             return super.func_231043_a_(x, y, amount);
         }
-        zoom = Math.max(.18, Math.min(8, zoom * Math.pow(1.16, amount)));
+        flight.position=dev.sableprops.SculptureCamera.limit(flight.position.func_178787_e(flight.forward().func_186678_a(amount)),playerOrigin(),cameraRadius());updateViewEntity();
         return true;
     }
 
@@ -771,7 +806,10 @@ public final class SculptureScreen extends Screen {
 
     @Override
     public void func_231164_f_() {
-        scene.close();
+        if(!closed) {
+            closed=true;movement.clear();tile.editorPreview(null);EditorFadeBuffer.clear();
+            if(field_230706_i_.func_175606_aa()==viewEntity) field_230706_i_.func_175607_a(previousCamera!=null&&previousCamera.field_70170_p==field_230706_i_.field_71441_e?previousCamera:field_230706_i_.field_71439_g);
+        }
         super.func_231164_f_();
     }
 
@@ -781,13 +819,10 @@ public final class SculptureScreen extends Screen {
     }
 
     private static final class Handle {
-        final int axis;
-        final double x, y;
-
-        Handle(int axis, double x, double y) {
-            this.axis = axis;
-            this.x = x;
-            this.y = y;
+        final int mode,axis;
+        final double x,y,distance;
+        Handle(int mode,int axis,double x,double y,double distance) {
+            this.mode=mode;this.axis=axis;this.x=x;this.y=y;this.distance=distance;
         }
 
         double delta(double dx, double dy) {

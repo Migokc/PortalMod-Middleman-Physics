@@ -105,7 +105,7 @@ native = ROOT / 'build/verify/game/natives'
 cache = run / 'java-cache'
 cache.mkdir(exist_ok=True)
 cmd = [str(java), '-Xmx3G' if '--compat' in sys.argv else '-Xmx2G', '-XX:ActiveProcessorCount=2', '-Dfml.earlyprogresswindow=false',
-       '-Dsableprops.gameSuite=' + ('glacier' if '--glacier' in sys.argv else 'migration' if '--migration' in sys.argv else 'beams' if '--beams' in sys.argv else 'portalwork' if '--portal-work' in sys.argv else 'pehkui' if '--pehkui' in sys.argv else 'settings' if '--settings' in sys.argv else 'orbit' if '--orbit' in sys.argv else 'piston' if '--piston' in sys.argv else 'objects' if '--objects' in sys.argv else 'compat' if '--compat' in sys.argv else 'sculpture'),
+       '-Dsableprops.gameSuite=' + ('editor' if '--editor' in sys.argv else 'glacier' if '--glacier' in sys.argv else 'migration' if '--migration' in sys.argv else 'beams' if '--beams' in sys.argv else 'portalwork' if '--portal-work' in sys.argv else 'pehkui' if '--pehkui' in sys.argv else 'settings' if '--settings' in sys.argv else 'orbit' if '--orbit' in sys.argv else 'piston' if '--piston' in sys.argv else 'objects' if '--objects' in sys.argv else 'compat' if '--compat' in sys.argv else 'sculpture'),
        '-Dsableprops.expectedPhysics=' + str('--physics-off' not in sys.argv).lower(),
        '-Dsableprops.strictCore=' + str('--settings' in sys.argv and '--base-only' in sys.argv).lower(),
        '-Dsableprops.withCompat=' + str('--compat' in sys.argv).lower(),

@@ -39,6 +39,7 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
 final class PhysicsProbe {
     public static void main(String[] args) throws ReflectiveOperationException, IOException {
+        SculptureCameraProbe.check();
         HeldPredictionProbe.check();
         ButtonOrientationProbe.check();
         if(!PanelMotion.walkableSlope(new Vector3d(Math.sin(Math.toRadians(45)),Math.cos(Math.toRadians(45)),0)))
