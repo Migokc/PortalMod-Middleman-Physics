@@ -17,6 +17,41 @@ import net.portalmod.common.entities.TestElementEntity;
 import net.portalmod.core.init.EntityInit;
 
 final class GelPhysicsUpdateGameProbe {
+    static void verticalWall(ServerWorld world,BlockPos pos)throws Exception {
+        world.func_180501_a(pos,block("sableprops:sculpture").func_176223_P(),2);
+        Sculpture.Tile tile=Sculpture.at(world,pos);
+        tile.setAnimation(new SculptureTransform(80,80,8,0,0,0,0,45,0,40,40,4),null);tile.changed();
+        LivingEntity pig=(LivingEntity)ForgeRegistries.ENTITIES.getValue(new ResourceLocation("minecraft:pig")).func_200721_a(world);
+        Vector3d normal=PropGeometry.rotate(tile.frame().rotation,new Vector3d(0,0,1));
+        Vector3d tangent=PropGeometry.rotate(tile.frame().rotation,new Vector3d(1,0,0));
+        double radius=pig.func_213311_cf()*.5*(Math.abs(normal.field_72450_a)+Math.abs(normal.field_72449_c));
+        Vector3d center=tile.frame().hull().center.func_178787_e(normal.func_186678_a(.25+radius+.0001));
+        pig.func_70107_b(center.field_72450_a,center.field_72448_b-pig.func_213302_cg()*.5,center.field_72449_c);world.func_217376_c(pig);
+        try {
+            Vector3d move=tangent.func_186678_a(.1).func_178788_d(normal.func_186678_a(.1));
+            pig.func_213317_d(move);pig.func_213315_a(net.minecraft.entity.MoverType.SELF,move);
+            require(pig.func_213322_ci().func_72430_b(tangent)>.09,"Walking against a rotated vertical Sculpture erased tangential momentum: "+pig.func_213322_ci());
+        } finally {pig.func_70106_y();world.func_180501_a(pos,Blocks.field_150350_a.func_176223_P(),2);}
+    }
+
+    static void platforms(ServerWorld world,BlockPos pos)throws Exception {
+        for(String kind:new String[]{"PistonPanelEntity","HeavyDutyPlatformEntity","ElevatorPlatformEntity"}) {
+            Entity platform=(Entity)Class.forName("org.lex.apertureprops.entity."+kind).getConstructor(net.minecraft.world.World.class).newInstance(world);
+            platform.func_70107_b(pos.func_177958_n()+.5,pos.func_177956_o()+2,pos.func_177952_p()+.5);world.func_217376_c(platform);
+            net.minecraft.util.math.AxisAlignedBB deck=(net.minecraft.util.math.AxisAlignedBB)platform.getClass()
+                .getMethod(kind.equals("ElevatorPlatformEntity")?"getFloorCollisionBox":"getDeckBox").invoke(platform);
+            require(deck!=null,"Platform fixture has no native deck: "+kind);
+            TestElementEntity cube=EntityInit.STORAGE_CUBE.get().func_200721_a(world);
+            cube.func_70107_b(deck.func_189972_c().field_72450_a,deck.field_72337_e+2,deck.func_189972_c().field_72449_c);world.func_217376_c(cube);
+            try {
+                for(int i=0;i<100;i++) GlacierUpdateGameProbe.tick(world);
+                NativeSpace.Body body=GlacierUpdateGameProbe.body(world,cube);
+                double bottom=PropGeometry.worldBounds(PropGeometry.localBox(cube),body.center(),body.rotation()).field_72338_b;
+                require(Math.abs(bottom-deck.field_72337_e)<.06,"Physics hull did not rest on "+kind+": bottom="+bottom+" deck="+deck.field_72337_e);
+            } finally {cube.func_70106_y();platform.func_70106_y();}
+            pos=pos.func_177982_a(12,0,0);
+        }
+    }
     static void sizeGel(ServerWorld world, BlockPos pos) throws Exception {
         world.func_180501_a(pos,block("sableprops:sculpture").func_176223_P(),2);
         Sculpture.Tile tile=Sculpture.at(world,pos);
