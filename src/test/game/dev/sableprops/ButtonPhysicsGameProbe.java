@@ -35,6 +35,9 @@ final class ButtonPhysicsGameProbe {
             cube.func_70107_b(center.field_72450_a+.35,pos.func_177956_o()+.8,center.field_72449_c-.3);
             world.func_217376_c(cube);
             try {
+                GlacierUpdateGameProbe.tick(world);
+                NativeSpace.Body initial=GlacierUpdateGameProbe.body(world,cube);
+                initial.snapRotation(Rotations.upright(165));
                 for(int tick=0;tick<140;tick++) GlacierUpdateGameProbe.tick(world);
                 Vector3d actual=GlacierUpdateGameProbe.body(world,cube).center();
                 double error=Math.hypot(actual.field_72450_a-center.field_72450_a,actual.field_72449_c-center.field_72449_c);
@@ -45,6 +48,9 @@ final class ButtonPhysicsGameProbe {
                     System.out.println("BUTTON_DIAGNOSTIC velocityBefore="+before+" afterAssist="+body.velocity()+" bounds="+PropGeometry.worldBounds(PropGeometry.localBox(cube),body.center(),body.rotation())+" plate="+world.func_180495_p(pos).func_196952_d(world,pos).func_197752_a().func_186670_a(pos));
                 }
                 if(error>.12) throw new AssertionError("Prop did not settle at full button center: "+id+" error="+error+" actual="+actual+" target="+center+" supported="+GlacierUpdateGameProbe.body(world,cube).bottomSupported()+" origin="+pos+" state="+world.func_180495_p(pos));
+                Vector3d x=PropGeometry.rotate(GlacierUpdateGameProbe.body(world,cube).rotation(),new Vector3d(1,0,0));
+                if(Math.max(Math.abs(x.field_72450_a),Math.abs(x.field_72449_c))<.998)
+                    throw new AssertionError("Button did not align cube to its nearest equivalent angle: "+x);
                 System.out.println("BUTTON_PHYSICS_PASS "+id+" shared quadrant center, resting prop error="+error);
             } finally {cube.func_70106_y();}
             pos=pos.func_177982_a(6,0,0);
