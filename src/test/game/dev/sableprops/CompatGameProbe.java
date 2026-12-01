@@ -170,6 +170,7 @@ final class CompatGameProbe {
         System.out.println("COMPAT_SUITE_PASS");
     }
     private static void server(ServerWorld world, BlockPos pos) throws Exception {
+        check("aperture-1.2.1-portals-and-helpers", () -> ApertureUpdateGameProbe.check(world, pos.func_177982_a(280,40,0)));
         check("vertical-sculpture-wall-slide", () -> GelPhysicsUpdateGameProbe.verticalWall(world,pos.func_177982_a(240,20,0)));
         check("aperture-platform-physics-shells", () -> GelPhysicsUpdateGameProbe.platforms(world,pos.func_177982_a(250,20,0)));
         check("new-gels-moving-surfaces", () -> GelPhysicsUpdateGameProbe.sizeGel(world,pos.func_177982_a(200,20,0)));

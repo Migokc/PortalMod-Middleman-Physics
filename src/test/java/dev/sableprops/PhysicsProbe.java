@@ -425,7 +425,7 @@ final class PhysicsProbe {
             throw new AssertionError("Unexpected add-ons available in " + run);
         }
         String engine = Box3D.class.getProtectionDomain().getCodeSource().getLocation().toString();
-        if (!engine.contains(run.equals("apertureprops-first") ? "apertureprops-" : "sableprops-")) {
+        if (!engine.contains("sableprops-")) {
             throw new AssertionError("Wrong Box3D provider in " + run + ": " + engine);
         }
         for (Class<?> type : new Class<?>[] {PropSimulation.class, Sculpture.class, Sculpture.Tile.class,
