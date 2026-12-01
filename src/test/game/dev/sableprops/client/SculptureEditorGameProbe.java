@@ -79,6 +79,18 @@ public final class SculptureEditorGameProbe {
             screen.func_231045_a_(handle.field_72450_a+20,handle.field_72448_b,0,20,0);
             screen.func_231048_c_(handle.field_72450_a+20,handle.field_72448_b,0);
             screen.advance();require(tile.transform().component(SculptureTransform.POSITION,0)!=before,"Projected position gizmo drag did not edit the Sculpture");
+            Method center=SculptureScreen.class.getDeclaredMethod("center");center.setAccessible(true);
+            Vector3d orbitCenter=(Vector3d)center.invoke(screen);
+            double orbitDistance=screen.cameraState().position.func_72438_d(orbitCenter);
+            double mx=screen.field_230708_k_*.5,my=screen.field_230709_l_*.5;
+            screen.func_231044_a_(mx,my,2);
+            screen.func_231045_a_(mx+40,my+20,2,40,20);
+            screen.func_231048_c_(mx+40,my+20,2);
+            require(Math.abs(screen.cameraState().position.func_72438_d(orbitCenter)-orbitDistance)<1e-5,"Middle mouse changed orbit radius");
+            require(screen.cameraState().forward().func_72430_b(orbitCenter.func_178788_d(screen.cameraState().position).func_72432_b())>.99999,"Middle mouse did not orbit the Sculpture");
+            screen.func_231044_a_(24,screen.field_230709_l_-16,0);
+            screen.func_231048_c_(24,screen.field_230709_l_-16,0);
+            require(screen.cameraState().forward().func_72430_b(orbitCenter.func_178788_d(screen.cameraState().position).func_72432_b())>.99999,"Frame did not preserve orbit focus");
             screen.func_231046_a_(GLFW.GLFW_KEY_W,0,0);
             phase=2;ticks=0;phaseFrame=frames;return false;
         }

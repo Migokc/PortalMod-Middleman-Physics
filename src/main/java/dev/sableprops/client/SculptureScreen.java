@@ -163,7 +163,7 @@ public final class SculptureScreen extends Screen {
         func_230480_a_(new Button(LEFT, buttons, 48, 18, label("frame"), button -> {
             Vector3d target=center();
             double distance=Math.max(3,pose.vector(SIZE).func_72433_c()*1.15);
-            flight.position=dev.sableprops.SculptureCamera.limit(target.func_178788_d(flight.forward().func_186678_a(distance)),playerOrigin(),cameraRadius());
+            flight.frame(target,distance,playerOrigin(),cameraRadius());
             updateViewEntity();
         }));
         func_230480_a_(new Button(LEFT+52,buttons,62,18,label("reset_view"),button->{
@@ -742,7 +742,7 @@ public final class SculptureScreen extends Screen {
             syncing = false;
             validate();
         } else if (button == 2) {
-            flight.position=dev.sableprops.SculptureCamera.limit(flight.position.func_178787_e(flight.right().func_186678_a(-dx*.025)).func_72441_c(0,dy*.025,0),playerOrigin(),cameraRadius());
+            flight.orbit(center(),dx,dy,playerOrigin(),cameraRadius());
             updateViewEntity();
         } else if(button==1) {
             flight.look(dx,dy);updateViewEntity();

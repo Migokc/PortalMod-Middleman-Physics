@@ -135,7 +135,7 @@
   "gui.sableprops.piston.ends_3": "Ends: Two heads",
   "message.sableprops.decoration.occupied": "The original cell contains a block or liquid. Clear it before enabling block space.",
   "message.sableprops.decoration.link_address": "A decoration already uses this link address. Place it in another cell, then transform it.",
-  "gui.sableprops.sculpture.free_controls": "RMB: look - WASD: fly",
+  "gui.sableprops.sculpture.free_controls": "MMB: orbit - RMB: look - WASD: fly",
   "gui.sableprops.sculpture.free_vertical": "E/Q: up/down - Shift: fast",
   "gui.sableprops.sculpture.reset_view": "Player view",
   "gui.sableprops.sculpture.tool_size": "Scale",

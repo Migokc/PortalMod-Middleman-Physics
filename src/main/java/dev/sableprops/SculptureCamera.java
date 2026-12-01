@@ -12,6 +12,26 @@ public final class SculptureCamera {
     public boolean tool(int kind) {return (tools&(1<<kind))!=0;}
     public void toggle(int kind) {tools^=1<<kind;}
     public void look(double dx,double dy) {yaw+=(float)dx*.25f;pitch=(float)Math.max(-89.9,Math.min(89.9,pitch+dy*.25));}
+    public void frame(Vector3d target,double distance,Vector3d origin,double radius) {
+        position=limit(target.func_178788_d(forward().func_186678_a(Math.max(.1,distance))),origin,radius);
+        aim(target);
+    }
+    public void orbit(Vector3d target,double dx,double dy,Vector3d origin,double radius) {
+        double distance=position.func_72438_d(target);
+        if(distance<.1) return;
+        aim(target);
+        float oldYaw=yaw,oldPitch=pitch;
+        look(dx,dy);
+        Vector3d next=target.func_178788_d(forward().func_186678_a(distance));
+        if(next.func_72438_d(origin)>radius) {yaw=oldYaw;pitch=oldPitch;return;}
+        position=next;
+    }
+    private void aim(Vector3d target) {
+        Vector3d delta=target.func_178788_d(position);
+        if(delta.func_189985_c()<1e-12) return;
+        yaw=(float)Math.toDegrees(Math.atan2(-delta.field_72450_a,delta.field_72449_c));
+        pitch=(float)Math.toDegrees(Math.atan2(-delta.field_72448_b,Math.hypot(delta.field_72450_a,delta.field_72449_c)));
+    }
     public Vector3d forward() {
         double y=Math.toRadians(yaw),p=Math.toRadians(pitch);
         return new Vector3d(-Math.sin(y)*Math.cos(p),-Math.sin(p),Math.cos(y)*Math.cos(p));
