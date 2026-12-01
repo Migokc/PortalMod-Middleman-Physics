@@ -53,7 +53,7 @@ public final class SculptureCollision {
         for (PanelFrame frame : frames) {
             hulls.add(frame.hull());
         }
-        Result result = reconcile(hulls, body, requested, entity instanceof LivingEntity, entity.func_233570_aj_(),
+        Result result = reconcile(hulls, body, requested, entity instanceof LivingEntity || entity instanceof net.minecraft.entity.item.ItemEntity, entity.func_233570_aj_(),
             stepHeight, vanilla);
         result.unresolvedOverlap = overlaps(hulls, result.bounds, .0001);
         return result;
@@ -166,9 +166,14 @@ public final class SculptureCollision {
             if (!contact.wallZ && Math.abs(candidate.field_72449_c - requested.field_72449_c) < EPSILON) {
                 candidate = new Vector3d(candidate.field_72450_a, candidate.field_72448_b, requested.field_72449_c);
             }
+            // Vanilla landing callbacks compare Y exactly. Splitting a move at
+            // a wall can round an otherwise unchanged vertical displacement.
+            if (Math.abs(candidate.field_72448_b - requested.field_72448_b) < EPSILON) {
+                candidate = new Vector3d(candidate.field_72450_a, requested.field_72448_b, candidate.field_72449_c);
+            }
             AxisAlignedBB end = body.func_191194_a(candidate);
             double floor = support(hulls, end, end.field_72338_b - .002, end.field_72338_b + SKIN * 2, MIN_WALK_UP);
-            boolean grounded = worldGround || walking && Double.isFinite(floor) && Math.abs(floor - end.field_72338_b) < .002;
+            boolean grounded = worldGround || Double.isFinite(floor) && Math.abs(floor - end.field_72338_b) < .002;
             Result result=new Result(candidate, contact.wallX, contact.wallZ, contact.vertical || grounded, grounded, end);
             result.wallNormals=wallNormals;
             result.worldWallX=worldX;result.worldWallZ=worldZ;result.worldVertical=worldVertical;
@@ -314,7 +319,7 @@ public final class SculptureCollision {
             }
             boolean floor = walking && first.normal.field_72448_b > MIN_WALK_UP;
             vertical |= Math.abs(first.normal.field_72448_b) > EPSILON;
-            ground |= floor;
+            ground |= first.normal.field_72448_b > MIN_WALK_UP;
             if (floor) {
                 remaining = remaining.func_72441_c(0, -remaining.func_72430_b(first.normal) / first.normal.field_72448_b, 0);
             } else {

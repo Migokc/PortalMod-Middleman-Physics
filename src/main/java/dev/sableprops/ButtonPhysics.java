@@ -12,6 +12,7 @@ import net.portalmod.common.sorted.button.SuperButtonBlock;
 
 /** Prop-only contact assistance for the complete four-part button. */
 final class ButtonPhysics {
+    private static final java.util.Map<World,java.util.Map<BlockPos,java.util.UUID>> OWNERS=new java.util.WeakHashMap<>();
     private ButtonPhysics() {}
 
     static Vector3d center(SuperButtonBlock button,BlockState state,BlockPos position) {
@@ -53,6 +54,16 @@ final class ButtonPhysics {
             }
             if(!contact) continue;
             Vector3d target=center(button,state,pos);
+            java.util.Map<BlockPos,java.util.UUID> owners=OWNERS.computeIfAbsent(world,ignored->new java.util.HashMap<>());
+            BlockPos key=new BlockPos(target);
+            List<AxisAlignedBB> triggers=new java.util.ArrayList<>();
+            for(BlockPos cell:button.getAllBlocks(pos,state.func_177229_b(QuadBlock.CORNER),state.func_177229_b(QuadBlock.FACING))) {
+                BlockState part=world.func_180495_p(cell);
+                if(part.func_177230_c()==button) triggers.add(button.getTrigger(part,cell).func_186662_g(.025));
+            }
+            java.util.UUID owner=PropSimulation.buttonPresser(world,triggers,target,owners.get(key));
+            if(owner==null) owners.remove(key);else owners.put(key,owner);
+            if(owner!=null&&!owner.equals(body.entity.func_110124_au())) continue;
             Vector3d tangent=body.velocity().func_178788_d(normal.func_186678_a(body.velocity().func_72430_b(normal)));
             Vector3d delta=target.func_178788_d(body.center());delta=delta.func_178788_d(normal.func_186678_a(delta.func_72430_b(normal)));
             if(tangent.func_72433_c()>5||delta.func_72433_c()>1.4) continue;

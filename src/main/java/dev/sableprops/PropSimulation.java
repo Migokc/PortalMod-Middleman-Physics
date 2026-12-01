@@ -309,6 +309,30 @@ public final class PropSimulation {
         return false;
     }
 
+    static java.util.UUID buttonPresser(World world,List<AxisAlignedBB> triggers,Vector3d target,java.util.UUID previous) {
+        PropSimulation simulation=LEVELS.get(world);
+        if(simulation==null||triggers.isEmpty()) return null;
+        AxisAlignedBB search=triggers.get(0);
+        for(AxisAlignedBB trigger:triggers) search=search.func_111270_a(trigger);
+        Entity selected=null;double nearest=Double.POSITIVE_INFINITY;
+        for(net.portalmod.common.sorted.cube.Cube cube:world.func_175647_a(net.portalmod.common.sorted.cube.Cube.class,search.func_186662_g(8),candidate->candidate.func_70089_S()&&!candidate.isFizzling()
+            &&!candidate.func_200600_R().func_220341_a(EntityTagInit.BUTTON_NO_PRESS))) {
+            Prop prop=simulation.props.get(cube);
+            boolean pressing=false;
+            for(AxisAlignedBB trigger:triggers) {
+                if(prop!=null&&prop.body!=null) pressing|=PropGeometry.overlaps(prop.localBox,prop.body.center(),prop.body.rotation(),trigger);
+                else pressing|=cube.func_174813_aQ().func_72326_a(trigger);
+            }
+            if(!pressing) continue;
+            java.util.UUID id=cube.func_110124_au();
+            if(id.equals(previous)) return id;
+            Vector3d center=prop!=null&&prop.body!=null?prop.body.center():cube.func_174813_aQ().func_189972_c();
+            double distance=center.func_72436_e(target);
+            if(distance<nearest) {nearest=distance;selected=cube;}
+        }
+        return selected==null?null:selected.func_110124_au();
+    }
+
     private void tick() {
         List<Prop> active = new ArrayList<>();
         for (Prop prop : new ArrayList<>(props.values())) {

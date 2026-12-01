@@ -729,6 +729,10 @@ public final class Sculpture extends Block {
         @Override
         public void func_73660_a() {
             if (animation == null || animation.duration() == 0) {
+                PanelMotion.Sweep sweep = PanelMotion.sweeps(func_145831_w()).get(func_174877_v());
+                if (sweep != null && sweep.before != sweep.after && !ghost) {
+                    PanelMotion.trackSculpture(func_145831_w(), func_174877_v(), this, null, 0);
+                }
                 return;
             }
             World world = func_145831_w();

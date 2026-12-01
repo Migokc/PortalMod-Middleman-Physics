@@ -416,7 +416,7 @@ public final class SculptureScreen extends Screen {
 
     private static boolean cameraKey(int key) {
         return key == GLFW.GLFW_KEY_W || key == GLFW.GLFW_KEY_A || key == GLFW.GLFW_KEY_S || key == GLFW.GLFW_KEY_D
-             || key == GLFW.GLFW_KEY_SPACE || key == GLFW.GLFW_KEY_C || key == GLFW.GLFW_KEY_LEFT_SHIFT || key == GLFW.GLFW_KEY_RIGHT_SHIFT;
+             || key == GLFW.GLFW_KEY_E || key == GLFW.GLFW_KEY_Q || key == GLFW.GLFW_KEY_LEFT_SHIFT || key == GLFW.GLFW_KEY_RIGHT_SHIFT;
     }
     @Override public boolean func_223281_a_(int key,int scan,int modifiers) {movement.remove(key);return super.func_223281_a_(key,scan,modifiers);}
 
@@ -461,7 +461,7 @@ public final class SculptureScreen extends Screen {
         long now=System.nanoTime();double dt=lastFrame==0?0:(now-lastFrame)*1e-9;lastFrame=now;
         flight.move(dt,(movement.contains(GLFW.GLFW_KEY_W)?1:0)-(movement.contains(GLFW.GLFW_KEY_S)?1:0),
             (movement.contains(GLFW.GLFW_KEY_D)?1:0)-(movement.contains(GLFW.GLFW_KEY_A)?1:0),
-            (movement.contains(GLFW.GLFW_KEY_SPACE)?1:0)-(movement.contains(GLFW.GLFW_KEY_C)?1:0),
+            (movement.contains(GLFW.GLFW_KEY_E)?1:0)-(movement.contains(GLFW.GLFW_KEY_Q)?1:0),
             movement.contains(GLFW.GLFW_KEY_LEFT_SHIFT)||movement.contains(GLFW.GLFW_KEY_RIGHT_SHIFT)?24:7,playerOrigin(),cameraRadius());
         updateViewEntity();tile.editorPreview(playbackStart==0?pose:animation.sample(shownTime()));
     }

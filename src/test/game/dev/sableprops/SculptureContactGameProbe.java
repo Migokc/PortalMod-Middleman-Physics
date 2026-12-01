@@ -55,18 +55,20 @@ final class SculptureContactGameProbe {
             } finally {item.func_70106_y();}
         });
         for(int sign:new int[]{-1,1}) check("quarter-turn-wall-"+sign,()-> {
-            Sculpture.Tile tile=tile(world,pos.func_177982_a(40+sign*8,0,0),new SculptureTransform(80,1,80,0,0,0,90,0,0,40,.5,40));
+            Sculpture.Tile tile=tile(world,pos.func_177982_a(40+sign*8,0,0),new SculptureTransform(96,1,80,0,0,0,90,0,0,48,.5,40));
             Vector3d center=tile.frame().hull().center;
             double edge=sign>0?tile.frame().bounds().field_72334_f:tile.frame().bounds().field_72339_c;
             FakePlayer player=FakePlayerFactory.get(world,new GameProfile(UUID.randomUUID(),"SculptureWall"));
-            player.func_70107_b(center.field_72450_a,center.field_72448_b-.9,edge+sign*(player.func_213311_cf()*.5+.00002));
-            for(int i=0;i<8;i++) {
-                Vector3d motion=new Vector3d(.05,-.02,-sign*.02);
-                player.func_213317_d(motion);double x=player.func_226277_ct_(),y=player.func_226278_cu_();
-                player.func_213315_a(MoverType.SELF,motion);
-                require(Math.abs(player.func_226277_ct_()-x-.05)<1e-7&&Math.abs(player.func_226278_cu_()-y+.02)<1e-7&&!player.field_70124_G
-                    &&Math.abs(player.func_213322_ci().field_72448_b+.02)<1e-12,
-                    "Quarter-turn wall changed tangent/falling motion: velocity="+player.func_213322_ci()+" vertical="+player.field_70124_G);
+            for(double vertical:new double[]{-.02,.42,-.42}) {
+                player.func_70107_b(center.field_72450_a,center.field_72448_b-.9,edge+sign*(player.func_213311_cf()*.5+.00002));
+                for(int i=0;i<8;i++) {
+                    Vector3d motion=new Vector3d(.05,vertical,-sign*.02);
+                    player.func_213317_d(motion);double x=player.func_226277_ct_(),y=player.func_226278_cu_();
+                    player.func_213315_a(MoverType.SELF,motion);
+                    require(Math.abs(player.func_226277_ct_()-x-.05)<1e-7&&Math.abs(player.func_226278_cu_()-y-vertical)<1e-7&&!player.field_70124_G
+                        &&Math.abs(player.func_213322_ci().field_72448_b-vertical)<1e-12,
+                        "Quarter-turn wall changed tangent/jump/falling motion: velocity="+player.func_213322_ci()+" expectedY="+vertical+" vertical="+player.field_70124_G);
+                }
             }
         });
         check("occupied-super-button",()->ButtonPhysicsGameProbe.check(world,pos.func_177982_a(68,0,0)));
