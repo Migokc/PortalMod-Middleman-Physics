@@ -41,7 +41,10 @@ final class SculptureAssetsGameProbe {
         IBakedModel model=game.func_175599_af().func_184393_a(item,game.field_71441_e,null);
         require(model.func_177556_c(),"Sculpture item stayed a flat generated model");
         require(model.func_200117_a(null,null,new Random(0)).size()>=20,"3D item lost the supplied axis faces");
-        render(game,new Quaternion(0,0,0,1),1,false);render(game,new Quaternion(35,45,20,true),1,true);
+        List<Vector3d> upright=render(game,new Quaternion(0,0,0,1),1,false);
+        List<Vector3d> rotated=render(game,new Quaternion(35,45,20,true),1,true);
+        for(int i=24;i<upright.size();i++) require(upright.get(i).func_72438_d(rotated.get(i))<1e-4,"Marker position followed body rotation: vertex="+i);
+        checkItemLighting(game,item,model);
         if(net.minecraftforge.fml.ModList.get().isLoaded("pehkui")) render(game,new Quaternion(35,45,20,true),2,true);
         snapshot(game);
         finished=true;
@@ -92,7 +95,7 @@ final class SculptureAssetsGameProbe {
         ((PropAccess)(Object)cube).sableprops$applyGel(GelType.PROPULSION,GelType.PROPULSION.rgb());
         return cube.func_145782_y();
     }
-    private static void render(Minecraft game,Quaternion rotation,float scale,boolean coated)throws Exception {
+    private static List<Vector3d> render(Minecraft game,Quaternion rotation,float scale,boolean coated)throws Exception {
         SculptureCube cube=SculptureCube.type.func_200721_a(game.field_71441_e);cube.func_70107_b(0,100,0);
         if(scale!=1) {
             Class<?> scaleType=Class.forName("virtuoel.pehkui.api.ScaleType");Object base=Class.forName("virtuoel.pehkui.api.ScaleTypes").getField("BASE").get(null);
@@ -129,7 +132,19 @@ final class SculptureAssetsGameProbe {
             double length=axis==0?marker.func_216364_b():axis==1?marker.func_216360_c():marker.func_216362_d();
             require(Math.abs(length-.5*Math.max(cube.func_213311_cf(),cube.func_213302_cg())/.75)<.001,"Marker rotated away from world axis "+axis+" length="+length);
         }
-        cube.func_70106_y();
+        cube.func_70106_y();return points;
+    }
+    private static void checkItemLighting(Minecraft game,ItemStack item,IBakedModel model) {
+        final int[] unlit={0};
+        final IVertexBuilder[] vertex={null};
+        vertex[0]=(IVertexBuilder)Proxy.newProxyInstance(SculptureAssetsGameProbe.class.getClassLoader(),new Class[]{IVertexBuilder.class},(o,m,args)->m.getReturnType()==void.class?null:vertex[0]);
+        IRenderTypeBuffer buffers=type->{
+            type.func_228547_a_();
+            if(!org.lwjgl.opengl.GL11.glIsEnabled(2896)) unlit[0]++;
+            type.func_228549_b_();return vertex[0];
+        };
+        game.func_175599_af().func_229111_a_(item,net.minecraft.client.renderer.model.ItemCameraTransforms.TransformType.GUI,false,new MatrixStack(),buffers,0,net.minecraft.client.renderer.texture.OverlayTexture.field_229196_a_,model);
+        require(unlit[0]>=3,"Item axes do not use an unlit layer");
     }
     private static void snapshot(Minecraft game)throws Exception {
         net.minecraft.client.shader.Framebuffer image=new net.minecraft.client.shader.Framebuffer(768,384,true,false);

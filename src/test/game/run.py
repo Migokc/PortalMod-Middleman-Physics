@@ -107,6 +107,7 @@ cache.mkdir(exist_ok=True)
 heap = sys.argv[sys.argv.index('--heap') + 1] if '--heap' in sys.argv else ('3G' if '--compat' in sys.argv else '2G')
 cmd = [str(java), '-Xmx' + heap, '-XX:ActiveProcessorCount=2', '-Dfml.earlyprogresswindow=false',
        '-Dsableprops.gameSuite=' + ('editor' if '--editor' in sys.argv else 'glacier' if '--glacier' in sys.argv else 'migration' if '--migration' in sys.argv else 'beams' if '--beams' in sys.argv else 'portalwork' if '--portal-work' in sys.argv else 'pehkui' if '--pehkui' in sys.argv else 'settings' if '--settings' in sys.argv else 'orbit' if '--orbit' in sys.argv else 'piston' if '--piston' in sys.argv else 'objects' if '--objects' in sys.argv else 'compat' if '--compat' in sys.argv else 'sculpture'),
+       '-Dsableprops.editorUiOnly=' + str('--editor-ui-only' in sys.argv).lower(),
        '-Dsableprops.expectedPhysics=' + str('--physics-off' not in sys.argv).lower(),
        '-Dsableprops.strictCore=' + str('--settings' in sys.argv and '--base-only' in sys.argv).lower(),
        '-Dsableprops.withCompat=' + str('--compat' in sys.argv).lower(),

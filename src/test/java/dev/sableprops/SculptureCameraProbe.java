@@ -4,6 +4,12 @@ import net.minecraft.util.math.AxisAlignedBB;
 final class SculptureCameraProbe {
     static void check() {
         SculptureCamera camera=new SculptureCamera(new Vector3d(2,4,8),0,0);
+        for(float yaw:new float[]{0,90,180,270}) {
+            SculptureCamera facing=new SculptureCamera(Vector3d.field_186680_a,yaw,0);
+            Vector3d expected=facing.forward().func_72431_c(new Vector3d(0,1,0));
+            facing.move(.1,0,1,0,1,Vector3d.field_186680_a,32);
+            require(facing.position.func_72430_b(expected)>.09,"Right input moved left at yaw="+yaw);
+        }
         Vector3d origin=camera.position;
         for(int i=0;i<1000;i++) camera.move(.05,1,1,1,24,origin,32);
         require(camera.position.func_72438_d(origin)<=32.000001,"Diagonal flight escaped render range");

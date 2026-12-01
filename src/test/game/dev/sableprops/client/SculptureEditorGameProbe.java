@@ -17,6 +17,7 @@ import org.lwjgl.glfw.GLFW;
 /** Drives the actual Screen input handlers in a hidden real world. */
 public final class SculptureEditorGameProbe {
     private static int phase,ticks,bodyRenders,frames,phaseFrame;
+    private static final java.util.List<String> controlFailures=new java.util.ArrayList<>();
     private static Sculpture.Tile tile;
     private static SculptureScreen screen;
     private static Entity previous;
@@ -66,6 +67,7 @@ public final class SculptureEditorGameProbe {
             require(SculptureTransform.read(tile.func_189517_E_().func_74775_l("Transform")).component(SculptureTransform.SIZE,0)==original.component(SculptureTransform.SIZE,0),"Preview modified serialized state before Done");
             require(bodyRenders>0,"The player body was not rendered in the real world");
             checkFadeBuffer();checkFontFade();
+            try {checkToolPixels(game);} catch(AssertionError failure) {controlFailures.add(failure.getMessage());}
             snapshot(game,"sculpture-editor-world.png");
             // Use projected handle position, then deliver a real mouse drag.
             Field mode=SculptureScreen.class.getDeclaredField("mode");mode.setAccessible(true);mode.setInt(screen,SculptureTransform.POSITION);
@@ -88,6 +90,7 @@ public final class SculptureEditorGameProbe {
         }
         if(phase==3&&frames-phaseFrame>=3) {
             require(game.field_71462_r==screen&&game.func_175606_aa()!=game.field_71439_g,"Animation tab lost the free camera");
+            try {checkChangedKeys();} catch(AssertionError failure) {controlFailures.add(failure.getMessage());}
             snapshot(game,"sculpture-editor-animation.png");
             screen.cameraState().position=game.field_71439_g.func_213303_ch().func_72441_c(1.3,1,0);
             screen.cameraState().yaw=90;screen.cameraState().pitch=0;
@@ -103,10 +106,36 @@ public final class SculptureEditorGameProbe {
             require(tile.transform().write().equals(original.write()),"Cancel retained the preview geometry");
             net.minecraftforge.common.MinecraftForge.EVENT_BUS.unregister(LISTENER);
             game.field_71441_e.func_180501_a(pos,net.minecraft.block.Blocks.field_150350_a.func_176223_P(),2);
+            require(controlFailures.isEmpty(),controlFailures.toString());
             System.out.println("SCULPTURE_EDITOR_GAME_PASS current-view entry, real player body, combined toolbar tools, typed preview, projected gizmo drag, bounded flight, transparent equipment, cancel restoration");
             return true;
         }
         return false;
+    }
+    private static void checkChangedKeys() throws Exception {
+        Field time=SculptureScreen.class.getDeclaredField("timeField");time.setAccessible(true);
+        ((TextFieldWidget)time.get(screen)).func_146180_a("2");
+        Field fields=SculptureScreen.class.getDeclaredField("fields");fields.setAccessible(true);
+        ((TextFieldWidget[][])fields.get(screen))[SculptureTransform.ROTATION][0].func_146180_a("30");
+        Field capture=SculptureScreen.class.getDeclaredField("capture");capture.setAccessible(true);
+        net.minecraft.client.gui.widget.button.Button button=(net.minecraft.client.gui.widget.button.Button)capture.get(screen);
+        screen.func_231044_a_(button.field_230690_l_+3,button.field_230691_m_+3,0);
+        screen.func_231048_c_(button.field_230690_l_+3,button.field_230691_m_+3,0);
+        Field clip=SculptureScreen.class.getDeclaredField("animation");clip.setAccessible(true);
+        SculptureAnimation animation=(SculptureAnimation)clip.get(screen);
+        require(animation.hasKey(40,SculptureTransform.ROTATION),"Add Key missed the modified rotation");
+        for(int track:new int[]{SculptureTransform.SIZE,SculptureTransform.POSITION,SculptureTransform.PIVOT})
+            require(!animation.hasKey(40,track),"Add Key captured unchanged track "+track);
+    }
+    private static void checkToolPixels(Minecraft game)throws Exception {
+        Field height=SculptureScreen.class.getDeclaredField("toolHeight");height.setAccessible(true);
+        net.minecraft.client.shader.Framebuffer frame=game.func_147110_a();
+        try(net.minecraft.client.renderer.texture.NativeImage image=net.minecraft.util.ScreenShotHelper.func_198052_a(frame.field_147621_c,frame.field_147618_d,frame)) {
+            int x=(int)(34.5*image.func_195702_a()/screen.field_230708_k_);
+            int top=(int)(32.5*image.func_195714_b()/screen.field_230709_l_);
+            int bottom=(int)((30+height.getInt(screen)-2.5)*image.func_195714_b()/screen.field_230709_l_);
+            require(image.func_195709_a(x,top)==image.func_195709_a(x,bottom),"Transform toggle leaks widget atlas pixels along its bottom");
+        }
     }
     private static void checkFadeBuffer() {
         final int[] alpha={-1};final RenderType[] selected={null};
