@@ -215,6 +215,11 @@ public final class SculptureEditorGameProbe {
             int top=(int)(32.5*image.func_195714_b()/screen.field_230709_l_);
             int bottom=(int)((30+height.getInt(screen)-2.5)*image.func_195714_b()/screen.field_230709_l_);
             require(image.func_195709_a(x,top)==image.func_195709_a(x,bottom),"Transform toggle leaks widget atlas pixels along its bottom");
+            Field step=SculptureScreen.class.getDeclaredField("toolStep");step.setAccessible(true);
+            int bucketY=30+4*step.getInt(screen);
+            int bucketTop=(int)((bucketY+2.5)*image.func_195714_b()/screen.field_230709_l_);
+            int bucketBottom=(int)((bucketY+height.getInt(screen)-2.5)*image.func_195714_b()/screen.field_230709_l_);
+            require(image.func_195709_a(x,bucketTop)==image.func_195709_a(x,bucketBottom),"Bucket toggle leaks widget atlas pixels along its bottom");
         }
     }
     private static void checkFadeBuffer() {
