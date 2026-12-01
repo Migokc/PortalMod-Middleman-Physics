@@ -176,7 +176,14 @@ public final class SculptureScreen extends Screen {
             finishEdit();movement.clear();
             if(materialSlot<0) pickingMaterial=true;
             else bucket=!bucket;
-        }));
+        }) {
+            @Override public void func_230431_b_(MatrixStack stack,int mouseX,int mouseY,float partial) {
+                int x=field_230690_l_,y=field_230691_m_;
+                int color=func_231047_b_(mouseX,mouseY)?0xff3b4d63:bucket||pickingMaterial?0xff30465f:0xff263140;
+                func_238467_a_(stack,x,y,x+28,y+toolHeight,0xff59697c);
+                func_238467_a_(stack,x+1,y+1,x+27,y+toolHeight-1,color);
+            }
+        });
         fillButton=func_230480_a_(new Button(LEFT+36,TOP,130,18,label("fill_"+fillMode),button->{
             fillMode=(fillMode+1)%4;button.func_238482_a_(label("fill_"+fillMode));
         }));
