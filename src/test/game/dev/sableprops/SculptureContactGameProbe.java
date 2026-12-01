@@ -64,7 +64,8 @@ final class SculptureContactGameProbe {
                 Vector3d motion=new Vector3d(.05,-.02,-sign*.02);
                 player.func_213317_d(motion);double x=player.func_226277_ct_(),y=player.func_226278_cu_();
                 player.func_213315_a(MoverType.SELF,motion);
-                require(Math.abs(player.func_226277_ct_()-x-.05)<1e-7&&Math.abs(player.func_226278_cu_()-y+.02)<1e-7&&!player.field_70124_G,
+                require(Math.abs(player.func_226277_ct_()-x-.05)<1e-7&&Math.abs(player.func_226278_cu_()-y+.02)<1e-7&&!player.field_70124_G
+                    &&Math.abs(player.func_213322_ci().field_72448_b+.02)<1e-12,
                     "Quarter-turn wall changed tangent/falling motion: velocity="+player.func_213322_ci()+" vertical="+player.field_70124_G);
             }
         });
