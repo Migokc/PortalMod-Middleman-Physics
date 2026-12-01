@@ -37,9 +37,9 @@ final class EditorFadeBuffer implements IRenderTypeBuffer {
             return TYPES.computeIfAbsent(source,key->RenderType.func_228632_a_("sableprops_editor_avatar",
                 source.func_228663_p_(),source.func_228664_q_(),256,
                 RenderType.State.func_228694_a_().func_228724_a_(new TextureState(texture,false,false))
-                    .func_228726_a_(field_228515_g_).func_228716_a_(field_228532_x_)
+                    .func_228726_a_(field_228515_g_).func_228716_a_(source==SculptureAxisLayer.TYPE?field_228533_y_:field_228532_x_)
                     .func_228713_a_(new AlphaState(.003921569f)).func_228714_a_(field_228491_A_)
-                    .func_228719_a_(field_228528_t_).func_228722_a_(field_228530_v_)
+                    .func_228719_a_(source==SculptureAxisLayer.TYPE?field_228529_u_:field_228528_t_).func_228722_a_(field_228530_v_)
                     .func_228727_a_(new WriteMaskState(true,false)).func_228728_a_(false)));
         }
     }

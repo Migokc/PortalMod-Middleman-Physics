@@ -16,7 +16,7 @@ public final class SculptureCamera {
         double y=Math.toRadians(yaw),p=Math.toRadians(pitch);
         return new Vector3d(-Math.sin(y)*Math.cos(p),-Math.sin(p),Math.cos(y)*Math.cos(p));
     }
-    public Vector3d right() {double a=Math.toRadians(yaw);return new Vector3d(Math.cos(a),0,Math.sin(a));}
+    public Vector3d right() {double a=Math.toRadians(yaw);return new Vector3d(-Math.cos(a),0,-Math.sin(a));}
     public void move(double seconds,double forward,double right,double up,double speed,Vector3d origin,double radius) {
         Vector3d direction=forward().func_186678_a(forward).func_178787_e(right().func_186678_a(right)).func_72441_c(0,up,0);
         if(direction.func_189985_c()>1) direction=direction.func_72432_b();

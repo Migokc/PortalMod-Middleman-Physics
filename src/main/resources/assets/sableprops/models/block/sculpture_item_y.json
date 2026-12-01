@@ -1,0 +1,91 @@
+{
+  "textures": {
+    "0": "sableprops:item/sculpture",
+    "particle": "sableprops:item/sculpture"
+  },
+  "elements": [
+    {
+      "name": "1",
+      "from": [
+        8,
+        10,
+        5.5
+      ],
+      "to": [
+        8,
+        20,
+        10.5
+      ],
+      "rotation": {
+        "angle": -45,
+        "axis": "y",
+        "origin": [
+          8,
+          16,
+          8
+        ]
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0.33333,
+            2.66667,
+            0.33333
+          ],
+          "rotation": 270,
+          "texture": "#0"
+        },
+        "east": {
+          "uv": [
+            0,
+            13,
+            3.33333,
+            14.66667
+          ],
+          "rotation": 270,
+          "texture": "#0"
+        },
+        "south": {
+          "uv": [
+            0,
+            0.33333,
+            2.66667,
+            0.33333
+          ],
+          "rotation": 270,
+          "texture": "#0"
+        },
+        "west": {
+          "uv": [
+            0,
+            13,
+            3.33333,
+            14.66667
+          ],
+          "rotation": 270,
+          "texture": "#0"
+        },
+        "up": {
+          "uv": [
+            0.33333,
+            0,
+            0.33333,
+            1.33333
+          ],
+          "texture": "#0"
+        },
+        "down": {
+          "uv": [
+            0.33333,
+            0,
+            0.33333,
+            1.33333
+          ],
+          "rotation": 180,
+          "texture": "#0"
+        }
+      }
+    }
+  ]
+}

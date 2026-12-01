@@ -126,7 +126,14 @@ public final class SculptureScreen extends Screen {
 
             selectors[kind] = func_230480_a_(new Button(LEFT, TOP+kind*toolStep, 28, toolHeight, modeLabel(kind), button -> {
                 finishEdit();flight.toggle(fieldMode);select(fieldMode);
-            }));
+            }) {
+                @Override public void func_230431_b_(MatrixStack stack,int mouseX,int mouseY,float partial) {
+                    int x=field_230690_l_,y=field_230691_m_;
+                    int color=func_231047_b_(mouseX,mouseY)?0xff3b4d63:flight.tool(fieldMode)?0xff30465f:0xff263140;
+                    func_238467_a_(stack,x,y,x+28,y+toolHeight,0xff59697c);
+                    func_238467_a_(stack,x+1,y+1,x+27,y+toolHeight-1,color);
+                }
+            });
             for (int axis = 0; axis < 3; axis++) {
                 final int fieldAxis = axis;
                 TextFieldWidget field = new TextFieldWidget(field_230712_o_, controls + axis * (sidebar/3) + 9, y + 17, sidebar/3-11, 15,
@@ -230,7 +237,7 @@ public final class SculptureScreen extends Screen {
         width = Math.max(24, (right - LEFT) / 2);
         capture = func_230480_a_(new Button(LEFT, y + 19, width - 2, 16, label("set_key"), button -> {
             stopPlayback();
-            animation = animation.withKey(time, pose);
+            captureChanges();
             finishEdit();
             showPose(animation.sample(time));
         }));

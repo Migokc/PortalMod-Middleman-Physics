@@ -123,7 +123,8 @@
     "DecorationConeSurveyMixin",
     "EditorRenderTypeAccess",
     "EditorRenderStateAccess",
-    "EditorTextureAccess"
+    "EditorTextureAccess",
+    "SculptureItemRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -126,6 +126,21 @@ public final class SculptureEditorGameProbe {
         require(animation.hasKey(40,SculptureTransform.ROTATION),"Add Key missed the modified rotation");
         for(int track:new int[]{SculptureTransform.SIZE,SculptureTransform.POSITION,SculptureTransform.PIVOT})
             require(!animation.hasKey(40,track),"Add Key captured unchanged track "+track);
+        ((TextFieldWidget)time.get(screen)).func_146180_a("3");
+        screen.func_231044_a_(button.field_230690_l_+3,button.field_230691_m_+3,0);
+        screen.func_231048_c_(button.field_230690_l_+3,button.field_230691_m_+3,0);
+        require(!((SculptureAnimation)clip.get(screen)).hasKey(60,SculptureAnimation.ALL_TRACKS),"Add Key created keys without edits");
+        ((TextFieldWidget[][])fields.get(screen))[SculptureTransform.SIZE][0].func_146180_a("96");
+        screen.func_231044_a_(button.field_230690_l_+3,button.field_230691_m_+3,0);
+        screen.func_231048_c_(button.field_230690_l_+3,button.field_230691_m_+3,0);
+        animation=(SculptureAnimation)clip.get(screen);
+        require(animation.hasKey(60,SculptureTransform.SIZE)&&!animation.hasKey(60,SculptureTransform.ROTATION),"Size-only edit keyed unrelated rotation");
+        ((TextFieldWidget[][])fields.get(screen))[SculptureTransform.ROTATION][0].func_146180_a("45");
+        screen.func_231044_a_(button.field_230690_l_+3,button.field_230691_m_+3,0);
+        screen.func_231048_c_(button.field_230690_l_+3,button.field_230691_m_+3,0);
+        animation=(SculptureAnimation)clip.get(screen);
+        require(animation.hasKey(60,SculptureTransform.SIZE)&&animation.hasKey(60,SculptureTransform.ROTATION)
+            &&animation.sample(60).component(SculptureTransform.SIZE,0)==96,"Capture overwrote another track at the same time");
     }
     private static void checkToolPixels(Minecraft game)throws Exception {
         Field height=SculptureScreen.class.getDeclaredField("toolHeight");height.setAccessible(true);
@@ -154,6 +169,10 @@ public final class SculptureEditorGameProbe {
                 require(!org.lwjgl.opengl.GL11.glGetBoolean(org.lwjgl.opengl.GL11.GL_DEPTH_WRITEMASK),"Faded avatar hides transparent objects behind it");
             } finally {selected[0].func_228549_b_();}
         }
+        fade.getBuffer(SculptureAxisLayer.TYPE);
+        selected[0].func_228547_a_();
+        try {require(!org.lwjgl.opengl.GL11.glIsEnabled(2896),"Player fade re-enabled shading on the item axes");}
+        finally {selected[0].func_228549_b_();}
     }
     private static void checkFontFade() {
         net.minecraft.client.renderer.BufferBuilder geometry=new net.minecraft.client.renderer.BufferBuilder(256);

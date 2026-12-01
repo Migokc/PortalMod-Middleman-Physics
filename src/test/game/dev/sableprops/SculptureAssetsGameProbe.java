@@ -117,7 +117,13 @@ final class SculptureAssetsGameProbe {
         IRenderTypeBuffer buffers=type->{
             Object state=((dev.sableprops.mixin.EditorRenderTypeAccess)type).sableprops$editorValue();
             Object layer=((dev.sableprops.mixin.EditorRenderStateAccess)state).sableprops$editorValue();
-            skins.add(((dev.sableprops.mixin.EditorTextureAccess)layer).sableprops$editorValue().orElse(null));return vertex[0];
+            skins.add(((dev.sableprops.mixin.EditorTextureAccess)layer).sableprops$editorValue().orElse(null));
+            if(skins.size()>1) {
+                type.func_228547_a_();
+                require(!org.lwjgl.opengl.GL11.glIsEnabled(2896),"Prop marker retained directional shading");
+                type.func_228549_b_();
+            }
+            return vertex[0];
         };game.func_175598_ae().func_178633_a(false);
         try {game.func_175598_ae().func_229084_a_(cube,0,0,0,0,1,new MatrixStack(),buffers,15728880);}
         finally {game.func_175598_ae().func_178633_a(true);}
@@ -130,7 +136,7 @@ final class SculptureAssetsGameProbe {
         for(int axis=0;axis<3;axis++) {
             AxisAlignedBB marker=bounds(points.subList(24+axis*48,24+(axis+1)*48));
             double length=axis==0?marker.func_216364_b():axis==1?marker.func_216360_c():marker.func_216362_d();
-            require(Math.abs(length-.5*Math.max(cube.func_213311_cf(),cube.func_213302_cg())/.75)<.001,"Marker rotated away from world axis "+axis+" length="+length);
+            require(Math.abs(length-.625*Math.max(cube.func_213311_cf(),cube.func_213302_cg())/.75)<.001,"Marker rotated away from world axis "+axis+" length="+length);
         }
         cube.func_70106_y();return points;
     }
