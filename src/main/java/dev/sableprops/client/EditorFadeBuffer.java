@@ -7,7 +7,7 @@ import net.minecraft.client.renderer.IRenderTypeBuffer;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.util.ResourceLocation;
 
-/** Fade the skin, equipment and layers together, preserving each layer's texture. */
+/** Screen-space coverage fade: preserve native depth, lighting and layer ordering. */
 final class EditorFadeBuffer implements IRenderTypeBuffer {
     private static final Map<RenderType,ResourceLocation> TEXTURES=new WeakHashMap<>();
     private final IRenderTypeBuffer original;
@@ -16,8 +16,8 @@ final class EditorFadeBuffer implements IRenderTypeBuffer {
     @Override public IVertexBuilder getBuffer(RenderType type) {
         ResourceLocation texture=texture(type);
         if(texture!=null&&texture.func_110623_a().contains("glint")) return EMPTY;
-        IVertexBuilder target=original.getBuffer(texture==null?type:FadeType.of(type,texture));
-        return new FadeVertex(target,alpha);
+        int coverage=Math.max(0,Math.min(64,Math.round(alpha*64)));
+        return coverage==0?EMPTY:original.getBuffer(coverage==64?type:CoverageType.of(type,coverage));
     }
     private static ResourceLocation texture(RenderType type) {
         if(TEXTURES.containsKey(type)) return TEXTURES.get(type);
@@ -29,18 +29,38 @@ final class EditorFadeBuffer implements IRenderTypeBuffer {
         }
         TEXTURES.put(type,result);return result;
     }
-    static void clear() {TEXTURES.clear();FadeType.TYPES.clear();}
-    private static final class FadeType extends net.minecraft.client.renderer.RenderState {
-        private static final Map<RenderType,RenderType> TYPES=new java.util.HashMap<>();
-        private FadeType(){super("sableprops_editor_avatar",()->{},()->{});}
-        static RenderType of(RenderType source,ResourceLocation texture) {
-            return TYPES.computeIfAbsent(source,key->RenderType.func_228632_a_("sableprops_editor_avatar",
-                source.func_228663_p_(),source.func_228664_q_(),256,
-                RenderType.State.func_228694_a_().func_228724_a_(new TextureState(texture,false,false))
-                    .func_228726_a_(field_228515_g_).func_228716_a_(source==SculptureAxisLayer.TYPE?field_228533_y_:field_228532_x_)
-                    .func_228713_a_(new AlphaState(.003921569f)).func_228714_a_(field_228491_A_)
-                    .func_228719_a_(source==SculptureAxisLayer.TYPE?field_228529_u_:field_228528_t_).func_228722_a_(field_228530_v_)
-                    .func_228727_a_(new WriteMaskState(true,false)).func_228728_a_(false)));
+    static void clear() {TEXTURES.clear();CoverageType.TYPES.clear();}
+    private static final class CoverageType extends RenderType {
+        private static final Map<RenderType,RenderType[]> TYPES=new java.util.HashMap<>();
+        private CoverageType(RenderType source,int coverage,java.nio.ByteBuffer mask) {
+            super("sableprops_editor_avatar_"+coverage,source.func_228663_p_(),source.func_228664_q_(),source.func_228662_o_(),source.func_228665_s_(),source.func_228664_q_()==7,
+                ()->{
+                    source.func_228547_a_();
+                    org.lwjgl.opengl.GL11.glPushClientAttrib(org.lwjgl.opengl.GL11.GL_CLIENT_PIXEL_STORE_BIT);
+                    try {
+                        org.lwjgl.opengl.GL11.glPixelStorei(org.lwjgl.opengl.GL11.GL_UNPACK_ALIGNMENT,1);
+                        org.lwjgl.opengl.GL11.glPixelStorei(org.lwjgl.opengl.GL11.GL_UNPACK_ROW_LENGTH,0);
+                        org.lwjgl.opengl.GL11.glPixelStorei(org.lwjgl.opengl.GL11.GL_UNPACK_SKIP_ROWS,0);
+                        org.lwjgl.opengl.GL11.glPixelStorei(org.lwjgl.opengl.GL11.GL_UNPACK_SKIP_PIXELS,0);
+                        org.lwjgl.opengl.GL11.glPixelStorei(org.lwjgl.opengl.GL11.GL_UNPACK_LSB_FIRST,0);
+                        org.lwjgl.opengl.GL11.glPolygonStipple(mask);
+                    } finally {org.lwjgl.opengl.GL11.glPopClientAttrib();}
+                    org.lwjgl.opengl.GL11.glEnable(org.lwjgl.opengl.GL11.GL_POLYGON_STIPPLE);
+                },()->{org.lwjgl.opengl.GL11.glDisable(org.lwjgl.opengl.GL11.GL_POLYGON_STIPPLE);source.func_228549_b_();});
+        }
+        static RenderType of(RenderType source,int coverage) {
+            RenderType[] levels=TYPES.computeIfAbsent(source,key->new RenderType[65]);
+            if(levels[coverage]==null) levels[coverage]=new CoverageType(source,coverage,mask(coverage));
+            return levels[coverage];
+        }
+        private static java.nio.ByteBuffer mask(int coverage) {
+            java.nio.ByteBuffer bitmap=org.lwjgl.BufferUtils.createByteBuffer(128);
+            for(int y=0;y<32;y++) for(int x=0;x<32;x++) {
+                int rank=0;
+                for(int bit=0;bit<3;bit++) {int xb=(x>>bit)&1,yb=(y>>bit)&1;rank=(rank<<2)|((xb^yb)<<1)|yb;}
+                if(rank<coverage) {int index=y*4+x/8;bitmap.put(index,(byte)(bitmap.get(index)|(1<<(7-(x&7)))));}
+            }
+            return bitmap;
         }
     }
     private static final IVertexBuilder EMPTY=new IVertexBuilder() {
@@ -52,15 +72,4 @@ final class EditorFadeBuffer implements IRenderTypeBuffer {
         public IVertexBuilder func_225584_a_(float x,float y,float z){return this;}
         public void func_181675_d(){}
     };
-    private static final class FadeVertex implements IVertexBuilder {
-        private final IVertexBuilder target;private final float alpha;
-        FadeVertex(IVertexBuilder target,float alpha){this.target=target;this.alpha=alpha;}
-        public IVertexBuilder func_225582_a_(double x,double y,double z){target.func_225582_a_(x,y,z);return this;}
-        public IVertexBuilder func_225586_a_(int r,int g,int b,int a){target.func_225586_a_(r,g,b,Math.round(a*alpha));return this;}
-        public IVertexBuilder func_225583_a_(float u,float v){target.func_225583_a_(u,v);return this;}
-        public IVertexBuilder func_225585_a_(int u,int v){target.func_225585_a_(u,v);return this;}
-        public IVertexBuilder func_225587_b_(int u,int v){target.func_225587_b_(u,v);return this;}
-        public IVertexBuilder func_225584_a_(float x,float y,float z){target.func_225584_a_(x,y,z);return this;}
-        public void func_181675_d(){target.func_181675_d();}
-    }
 }

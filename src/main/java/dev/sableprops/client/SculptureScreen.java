@@ -671,11 +671,27 @@ public final class SculptureScreen extends Screen {
 
     private void drawGizmos(MatrixStack stack) {
         int selected=mode;
-        try {for(int kind=0;kind<4;kind++) if(flight.tool(kind)) {mode=kind;drawGizmo(stack);}}
+        int[] labels=gizmoLabelOwners();
+        try {for(int kind=0;kind<4;kind++) if(flight.tool(kind)) {mode=kind;drawGizmo(stack,labels);}}
         finally {mode=selected;}
     }
 
-    private void drawGizmo(MatrixStack stack) {
+    private int[] gizmoLabelOwners() {
+        int[] owners={-1,-1,-1};double[] farthest={-1,-1,-1};int selected=mode;
+        Vector3d center=projection(center());
+        try {for(int kind=0;kind<4;kind++) if(kind!=ROTATION&&flight.tool(kind)) {
+            mode=kind;
+            for(int axis=0;axis<3;axis++) {
+                Vector3d end=handleEnd(axis);
+                if(end.field_72449_c<=0) continue;
+                double distance=Math.hypot(end.field_72450_a-center.field_72450_a,end.field_72448_b-center.field_72448_b);
+                if(distance>farthest[axis]) {owners[axis]=kind;farthest[axis]=distance;}
+            }
+        }} finally {mode=selected;}
+        return owners;
+    }
+
+    private void drawGizmo(MatrixStack stack,int[] labels) {
         Vector3d origin = projection(gizmoOrigin());
         if(origin.field_72449_c<0) return;
         int x = (int) Math.round(origin.field_72450_a), y = (int) Math.round(origin.field_72448_b);
@@ -697,7 +713,7 @@ public final class SculptureScreen extends Screen {
                     for(int cy=-3;cy<=3;cy++) for(int cx=-3;cx<=3;cx++) if(cx*cx+cy*cy<=9)
                         func_238467_a_(stack,ex+cx,ey+cy,ex+cx+1,ey+cy+1,AXIS_COLORS[axis]);
                 } else func_238467_a_(stack, ex - 3, ey - 3, ex + 4, ey + 4, AXIS_COLORS[axis]);
-                func_238476_c_(stack, field_230712_o_, AXES[axis], ex + 5, ey - 4, AXIS_COLORS[axis]);
+                if(labels[axis]==mode) func_238476_c_(stack, field_230712_o_, AXES[axis], ex + 5, ey - 4, AXIS_COLORS[axis]);
             }
         }
     }
@@ -718,7 +734,7 @@ public final class SculptureScreen extends Screen {
     }
 
     private Vector3d handleEnd(int axis) {
-        return projection(gizmoOrigin().func_178787_e(pose.worldAxis(mode, axis).func_186678_a((mode==POSITION?42:mode==SIZE?51:25) / pixelsPerBlock())));
+        return projection(gizmoOrigin().func_178787_e(pose.worldAxis(mode, axis).func_186678_a((mode==POSITION?42:mode==SIZE?58:25) / pixelsPerBlock())));
     }
 
     private Vector3d ringPoint(int axis, double angle) {
@@ -776,6 +792,8 @@ public final class SculptureScreen extends Screen {
     @Override
     public boolean func_231044_a_(double x, double y, int button) {
         if(pickingMaterial) return pickMaterial(x,y,button);
+        if(bucket && button==0 && ((fillButton.field_230694_p_&&fillButton.func_231047_b_(x,y))
+            ||(materialButton.field_230694_p_&&materialButton.func_231047_b_(x,y)))) return super.func_231044_a_(x,y,button);
         if(bucket && button==0 && inViewport(x,y) && !(x>=LEFT+36 && x<LEFT+166 && y<TOP+40)) {
             paint(x,y);return true;
         }

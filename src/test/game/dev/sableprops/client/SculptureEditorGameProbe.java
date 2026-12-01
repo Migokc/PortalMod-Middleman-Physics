@@ -73,6 +73,7 @@ public final class SculptureEditorGameProbe {
             checkFadeBuffer();checkFontFade();
             try {checkFadeDepth(game);} catch(AssertionError failure) {controlFailures.add(failure.getMessage());System.out.println("EDITOR_FADE_DEPTH_FAIL "+failure.getMessage());}
             try {checkToolPixels(game);} catch(AssertionError failure) {controlFailures.add(failure.getMessage());}
+            checkGizmoLabels();
             snapshot(game,"sculpture-editor-world.png");
             // Use projected handle position, then deliver a real mouse drag.
             Field mode=SculptureScreen.class.getDeclaredField("mode");mode.setAccessible(true);mode.setInt(screen,SculptureTransform.POSITION);
@@ -147,6 +148,15 @@ public final class SculptureEditorGameProbe {
             return true;
         }
         return false;
+    }
+    private static void checkGizmoLabels()throws Exception {
+        Method owners=SculptureScreen.class.getDeclaredMethod("gizmoLabelOwners");owners.setAccessible(true);
+        int[] labels=(int[])owners.invoke(screen);
+        require(labels.length==3,"Gizmo labels were not limited to one X/Y/Z set");
+        for(int owner:labels) require(owner==SculptureTransform.SIZE,"Combined gizmos did not label the outermost handles");
+        screen.cameraState().toggle(SculptureTransform.SIZE);
+        try {for(int owner:(int[])owners.invoke(screen)) require(owner==SculptureTransform.POSITION,"Position labels did not return when scale was hidden");}
+        finally {screen.cameraState().toggle(SculptureTransform.SIZE);}
     }
     private static void checkBucket(Minecraft game)throws Exception {
         net.minecraft.item.ItemStack old=game.field_71439_g.field_71071_by.func_70301_a(9);
@@ -260,6 +270,13 @@ public final class SculptureEditorGameProbe {
             org.lwjgl.opengl.GL11.glReadPixels(0,0,32,32,org.lwjgl.opengl.GL11.GL_DEPTH_COMPONENT,org.lwjgl.opengl.GL11.GL_FLOAT,depths);
             int near=0;for(int i=0;i<32*32;i++) if(depths.get(i)<.5) near++;
             require(near>256&&near<768,"Faded player lost depth ordering: visible foreground samples="+near);
+            org.lwjgl.opengl.GL11.glClear(org.lwjgl.opengl.GL11.GL_DEPTH_BUFFER_BIT);
+            org.lwjgl.opengl.GL11.glDepthMask(true);depthQuad(-.8);
+            selected[0].func_228547_a_();
+            try {depthQuad(-.5);} finally {selected[0].func_228549_b_();}
+            depths.clear();org.lwjgl.opengl.GL11.glReadPixels(0,0,32,32,org.lwjgl.opengl.GL11.GL_DEPTH_COMPONENT,org.lwjgl.opengl.GL11.GL_FLOAT,depths);
+            for(int i=0;i<32*32;i++) require(depths.get(i)<.15,"Faded player appeared through foreground geometry");
+            require(!org.lwjgl.opengl.GL11.glIsEnabled(org.lwjgl.opengl.GL11.GL_POLYGON_STIPPLE),"Avatar fade leaked into subsequent world draws");
         } finally {
             org.lwjgl.opengl.GL11.glMatrixMode(org.lwjgl.opengl.GL11.GL_MODELVIEW);org.lwjgl.opengl.GL11.glPopMatrix();
             org.lwjgl.opengl.GL11.glMatrixMode(org.lwjgl.opengl.GL11.GL_PROJECTION);org.lwjgl.opengl.GL11.glPopMatrix();
@@ -284,11 +301,11 @@ public final class SculptureEditorGameProbe {
         EditorFadeBuffer fade=new EditorFadeBuffer(type->{selected[0]=type;return vertex[0];},.5f);
         for(String texture:new String[]{"minecraft:textures/entity/steve.png","minecraft:textures/models/armor/iron_layer_1.png"}) {
             fade.getBuffer(RenderType.func_228638_b_(new ResourceLocation(texture))).func_225586_a_(255,255,255,255);
-            require(alpha[0]==128,"Skin/equipment vertex alpha was not faded: "+alpha[0]);
+            require(alpha[0]==255,"Coverage fade changed the material alpha: "+alpha[0]);
             selected[0].func_228547_a_();
             try {
-                require(org.lwjgl.opengl.GL11.glIsEnabled(org.lwjgl.opengl.GL11.GL_BLEND),"Avatar render state did not enable blending");
-                require(!org.lwjgl.opengl.GL11.glGetBoolean(org.lwjgl.opengl.GL11.GL_DEPTH_WRITEMASK),"Faded avatar hides transparent objects behind it");
+                require(org.lwjgl.opengl.GL11.glIsEnabled(org.lwjgl.opengl.GL11.GL_POLYGON_STIPPLE),"Avatar render state did not enable coverage fading");
+                require(org.lwjgl.opengl.GL11.glGetBoolean(org.lwjgl.opengl.GL11.GL_DEPTH_WRITEMASK),"Coverage fade removed the material depth mask");
             } finally {selected[0].func_228549_b_();}
         }
         fade.getBuffer(SculptureAxisLayer.TYPE);

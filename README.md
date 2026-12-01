@@ -48,7 +48,7 @@ python build.py
 
 
 
-The output is `build/libs/sableprops-0.15.77.jar`. Use `--launcher` or `--instance` to select another SKlauncher directory or instance. Install the same version in `mods` on the client and server.
+The output is `build/libs/sableprops-0.15.78.jar`. Use `--launcher` or `--instance` to select another SKlauncher directory or instance. Install the same version in `mods` on the client and server.
 
 
 
@@ -104,7 +104,7 @@ Run `python src/test/game/run.py --piston --base-only` for an offscreen GPU prev
 
 The Sculpture uses its own top, side and bottom textures until a tile is assigned a material. Its inventory/hand model is a 3D cube with fixed modeled axes. Crouch while placing the Sculpture item to spawn a Sculpture Cube; ordinary placement still creates a Sculpture block. The cube inherits PortalMod holding, portals and gel behavior. Only the solid cube body has collision. Its crossed markers remain along world X/Y/Z, roll only about their own axis toward the active camera, and follow the cube center at fixed offsets as the body rotates. The item and prop markers remain fully bright without directional shading and retain their own colors when the body is gel-coated.
 
-Open a Sculpture with the wrench to edit it in the live world. The camera starts at your current view; your body remains in the world and fades smoothly within two blocks. Right-drag to look, use WASD to fly, E/Q for up/down movement, Shift for faster travel, the mouse wheel to move forward/back, and middle-drag to orbit the Sculpture’s center, and Shift + middle-drag to pan. Camera travel is bounded by the current render distance around the player. **Frame** centers the Sculpture for orbiting from the current viewing direction; **Player view** returns to the player's eyes.
+Open a Sculpture with the wrench to edit it in the live world. The camera starts at your current view; your body remains in the world and fades within two blocks using a fine screen-space coverage pattern, preserving native depth and material lighting. Right-drag to look, use WASD to fly, E/Q for up/down movement, Shift for faster travel, the mouse wheel to move forward/back, and middle-drag to orbit the Sculpture’s center, and Shift + middle-drag to pan. Camera travel is bounded by the current render distance around the player. **Frame** centers the Sculpture for orbiting from the current viewing direction; **Player view** returns to the player's eyes.
 
 The left toolbar independently toggles Move, Rotate, Scale and Pivot gizmos; several may be visible together. Numeric settings stay on the right. Ctrl/Shift keeps whole-block and angle snapping while dragging. Changes remain a local preview until **Done**; Cancel/Escape restores the saved Sculpture and the original camera. Undo/redo and the animation timeline remain available.
 
@@ -128,7 +128,7 @@ Sculpture tiles inherit the assigned block's portal-projectile transparency and 
 
 Reflection Gel coatings, reflective glass and materials tagged/configured as reflective mirror ApertureProps and Glacier beams off each Sculpture tile's exact normal, including angled tiles and More Gels' film compatibility. More Gels' Deflection Gel keeps its metal-deflection behavior and does not mirror lasers. Sculptures and hydraulic pistons use Minecraft's standard atlas batches so foreground transparent effects blend over them in the normal rendering phases.
 
-The live editor temporarily uses GUI scale 3, or a smaller scale when needed to fit the window, and restores the previous setting on exit. Position handles are shorter, scale handles are separate squares, and pivot handles are smaller axes with round tips. Rotation rings keep their existing size.
+The live editor temporarily uses GUI scale 3, or a smaller scale when needed to fit the window, and restores the previous setting on exit. Position handles are shorter, scale handles are separate squares, and pivot handles are smaller axes with round tips. Rotation rings keep their existing size. Enabled gizmos share one X/Y/Z label set, placed on the outermost visible handles.
 
 The **Fill material** bucket opens a picker containing the player's inventory blocks before painting is enabled. Choose **Fill face** for the current face's existing tiles, **Connected area** for the clicked contiguous material region, **Face default** for a face that keeps its material when scaled, or **All-face defaults** for all six expandable faces. The default modes clear individual material overrides on the affected faces; coatings remain unchanged. Click the material button to choose another inventory block. Fill previews are saved with **Done** and discarded with **Cancel**. Up to 64 fills can be saved per editor session.
 
