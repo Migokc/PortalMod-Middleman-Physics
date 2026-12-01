@@ -56,6 +56,9 @@ final class SculptureAssetsGameProbe {
         FakePlayer player=FakePlayerFactory.get(world,new GameProfile(UUID.fromString("00000000-0000-0000-0000-000000000094"),"SculptureCubeTest"));
         player.func_70107_b(floor.func_177958_n()+2,floor.func_177956_o()+2,floor.func_177952_p()+2);player.field_70177_z=0;
         player.func_184611_a(Hand.MAIN_HAND,stack);player.field_71075_bZ.field_75101_c=true;player.field_71075_bZ.field_75098_d=false;
+        SculptureToolsGameProbe.check(world,floor.func_177982_a(0,8,0),player);
+        player.func_70107_b(floor.func_177958_n()+2,floor.func_177956_o()+2,floor.func_177952_p()+2);
+        player.func_184611_a(Hand.MAIN_HAND,stack);player.field_71075_bZ.field_75098_d=false;
         for(int x=-2;x<=2;x++) for(int z=-2;z<=2;z++) world.func_180501_a(floor.func_177982_a(x,0,z),Blocks.field_150348_b.func_176223_P(),2);
         Vector3d point=new Vector3d(floor.func_177958_n()+.5,floor.func_177956_o()+1,floor.func_177952_p()+.5);
         BlockRayTraceResult hit=new BlockRayTraceResult(point,Direction.UP,floor,false);

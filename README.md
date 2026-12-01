@@ -48,7 +48,7 @@ python build.py
 
 
 
-The output is `build/libs/sableprops-0.15.76.jar`. Use `--launcher` or `--instance` to select another SKlauncher directory or instance. Install the same version in `mods` on the client and server.
+The output is `build/libs/sableprops-0.15.77.jar`. Use `--launcher` or `--instance` to select another SKlauncher directory or instance. Install the same version in `mods` on the client and server.
 
 
 
@@ -127,6 +127,12 @@ Sculpture tiles inherit the assigned block's portal-projectile transparency and 
 
 
 Reflection Gel coatings, reflective glass and materials tagged/configured as reflective mirror ApertureProps and Glacier beams off each Sculpture tile's exact normal, including angled tiles and More Gels' film compatibility. More Gels' Deflection Gel keeps its metal-deflection behavior and does not mirror lasers. Sculptures and hydraulic pistons use Minecraft's standard atlas batches so foreground transparent effects blend over them in the normal rendering phases.
+
+The live editor temporarily uses GUI scale 3, or a smaller scale when needed to fit the window, and restores the previous setting on exit. Position handles are shorter, scale handles are separate squares, and pivot handles are smaller axes with round tips. Rotation rings keep their existing size.
+
+The **Fill material** bucket opens a picker containing the player's inventory blocks before painting is enabled. Choose **Fill face** for the current face's existing tiles, **Connected area** for the clicked contiguous material region, **Face default** for a face that keeps its material when scaled, or **All-face defaults** for all six expandable faces. The default modes clear individual material overrides on the affected faces; coatings remain unchanged. Click the material button to choose another inventory block. Fill previews are saved with **Done** and discarded with **Cancel**. Up to 64 fills can be saved per editor session.
+
+Crouch-place the Sculpture item on any part of a PortalMod cube dropper to assign the Sculpture cube instead of placing it in the world. The dropper returns the Sculpture item when its configuration is removed or replaced.
 
 The Sculpture texture side panel has an **Old shading** toggle. It defaults off for new and existing Sculptures. Enabling it restores simple uniform lighting and disables custom AO and shadow casting/receiving for that Sculpture; the choice saves and copies through NBT.
 

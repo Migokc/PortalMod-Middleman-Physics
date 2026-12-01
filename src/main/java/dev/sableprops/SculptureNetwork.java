@@ -22,7 +22,7 @@ import net.minecraftforge.fml.network.PacketDistributor;
 import net.minecraftforge.fml.network.simple.SimpleChannel;
 
 public final class SculptureNetwork {
-    private static final String VERSION = "8";
+    private static final String VERSION = "9";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(new ResourceLocation("sableprops", "sculpture"),
         () -> VERSION, VERSION::equals, VERSION::equals);
     private static final Map<ServerPlayerEntity, Session> EDITS = new WeakHashMap<>();
@@ -70,6 +70,14 @@ public final class SculptureNetwork {
                     && tile.frame().closestPoint(player.func_174824_e(1)).func_72436_e(player.func_174824_e(1)) <= session.reach * session.reach
                     && Sculpture.canEdit(player, pos, new BlockPos(tile.frame().closestPoint(player.func_174824_e(1))), player.func_184614_ca())) {
                     tile.setAnimation(packet.transform, packet.animation);
+                    for (Fill fill : packet.fills) {
+                        if(fill.slot<0 || fill.slot>=36 || fill.square<0 || fill.square>=SculptureSquare.KEY_LIMIT) continue;
+                        net.minecraft.item.ItemStack stack=player.field_71071_by.func_70301_a(fill.slot);
+                        if(!(stack.func_77973_b() instanceof net.minecraft.item.BlockItem)) continue;
+                        net.minecraft.block.BlockState material=Sculpture.materialState(((net.minecraft.item.BlockItem)stack.func_77973_b()).func_179223_d(),stack);
+                        tile.fill(SculptureSquare.fromKey(fill.square),material,fill.mode,square ->
+                            Sculpture.canEdit(player,pos,new BlockPos(tile.transform().worldPoint(Vector3d.func_237491_b_(pos),square.bounds(tile.transform().box(),0).func_189972_c())),stack));
+                    }
                 }
             });
             context.setPacketHandled(true);
@@ -91,7 +99,14 @@ public final class SculptureNetwork {
     public enum Edit { USE, ATTACK, TEXTURE_MENU, CHANGE_FACE, ROTATE, CONNECT }
 
     public static void save(UUID token, SculptureTransform transform, SculptureAnimation animation) {
-        CHANNEL.sendToServer(new Save(token, transform, animation));
+        save(token,transform,animation,java.util.Collections.emptyList());
+    }
+    public static void save(UUID token, SculptureTransform transform, SculptureAnimation animation, java.util.List<Fill> fills) {
+        CHANNEL.sendToServer(new Save(token, transform, animation, fills));
+    }
+    public static final class Fill {
+        public final int square,mode,slot;
+        public Fill(int square,int mode,int slot) {this.square=square;this.mode=mode;this.slot=slot;}
     }
 
     private static final class Session {
@@ -172,8 +187,13 @@ public final class SculptureNetwork {
         final UUID token;
         final SculptureTransform transform;
         final SculptureAnimation animation;
+        final java.util.List<Fill> fills;
 
         Save(UUID token, SculptureTransform transform, SculptureAnimation animation) {
+            this(token,transform,animation,java.util.Collections.emptyList());
+        }
+        Save(UUID token, SculptureTransform transform, SculptureAnimation animation, java.util.List<Fill> fills) {
+            this.fills = new java.util.ArrayList<>(fills);
             this.token = token;
             this.transform = transform;
             this.animation = animation;
@@ -188,6 +208,8 @@ public final class SculptureNetwork {
                 }
             }
             buffer.func_150786_a(animation == null ? null : animation.write());
+            buffer.func_150787_b(fills.size());
+            for(Fill fill:fills) {buffer.func_150787_b(fill.square);buffer.writeByte(fill.mode);buffer.writeByte(fill.slot);}
         }
 
         static Save decode(PacketBuffer buffer) {
@@ -199,7 +221,11 @@ public final class SculptureNetwork {
                 }
             }
             CompoundNBT clip = buffer.func_150793_b();
-            return new Save(token, transform, clip == null ? null : SculptureAnimation.read(clip, transform));
+            int count=buffer.func_150792_a();
+            if(count<0 || count>64) throw new IllegalArgumentException("Too many Sculpture fills");
+            java.util.List<Fill> fills=new java.util.ArrayList<>();
+            for(int i=0;i<count;i++) fills.add(new Fill(buffer.func_150792_a(),buffer.readByte(),buffer.readByte()));
+            return new Save(token, transform, clip == null ? null : SculptureAnimation.read(clip, transform),fills);
         }
     }
 }

@@ -45,6 +45,12 @@ public final class SculptureScreen extends Screen {
     private static final String[] TRACK_LABELS = {"all", "position", "rotation", "scale", "pivot"};
 
     private final Sculpture.Tile tile;
+    private final int previousGuiScale;
+    private final net.minecraft.nbt.CompoundNBT originalMaterials;
+    private final java.util.List<SculptureNetwork.Fill> fills=new java.util.ArrayList<>();
+    private boolean bucket, pickingMaterial;
+    private int fillMode, materialSlot=-1;
+    private Button bucketButton,fillButton,materialButton;
     private final UUID token;
     private final Vector3d anchor;
     private final dev.sableprops.SculptureCamera flight;
@@ -87,6 +93,9 @@ public final class SculptureScreen extends Screen {
         this.animation = animation;
         anchor = Vector3d.func_237491_b_(tile.func_174877_v());
         Minecraft game=Minecraft.func_71410_x();
+        previousGuiScale=game.field_71474_y.field_74335_Z;
+        originalMaterials=tile.func_189517_E_().func_74737_b();
+        applyGuiScale(game);
         net.minecraft.client.renderer.ActiveRenderInfo camera=game.field_71460_t.func_215316_n();
         previousCamera=game.func_175606_aa();
         flight=new dev.sableprops.SculptureCamera(camera.func_216785_c(),camera.func_216778_f(),camera.func_216777_e());
@@ -109,6 +118,9 @@ public final class SculptureScreen extends Screen {
 
     @Override
     protected void func_231160_c_() {
+        applyGuiScale(field_230706_i_);
+        field_230708_k_=field_230706_i_.func_228018_at_().func_198107_o();
+        field_230709_l_=field_230706_i_.func_228018_at_().func_198087_p();
         finishEdit();
         draggingButton = -1;
         dragHandle = null;
@@ -118,7 +130,7 @@ public final class SculptureScreen extends Screen {
         right = field_230708_k_ - sidebar - 17;
         bottom = field_230709_l_ - (animate ? 145 : 31);
         controls = right + 8;
-        toolStep=Math.min(28,Math.max(16,(bottom-TOP)/4));toolHeight=Math.min(24,toolStep-2);
+        toolStep=Math.min(28,Math.max(16,(bottom-TOP)/5));toolHeight=Math.min(24,toolStep-2);
         int row = Math.max(32, Math.min(43, (field_230709_l_ - 31 - TOP) / 4));
         func_230480_a_(new Button(controls, 7, sidebar, 16, label(animate ? "transform_tab" : "animate_tab"), button -> toggleAnimation()));
         for (int kind = 0; kind < MODES.length; kind++) {
@@ -126,7 +138,7 @@ public final class SculptureScreen extends Screen {
             int y = TOP + kind * row;
 
             selectors[kind] = func_230480_a_(new Button(LEFT, TOP+kind*toolStep, 28, toolHeight, modeLabel(kind), button -> {
-                finishEdit();flight.toggle(fieldMode);select(fieldMode);
+                finishEdit();bucket=false;flight.toggle(fieldMode);select(fieldMode);
             }) {
                 @Override public void func_230431_b_(MatrixStack stack,int mouseX,int mouseY,float partial) {
                     int x=field_230690_l_,y=field_230691_m_;
@@ -160,6 +172,16 @@ public final class SculptureScreen extends Screen {
                 fields[kind][axis] = func_230481_d_(field);
             }
         }
+        bucketButton=func_230480_a_(new Button(LEFT,TOP+4*toolStep,28,toolHeight,new StringTextComponent(""),button->{
+            finishEdit();movement.clear();
+            if(materialSlot<0) pickingMaterial=true;
+            else bucket=!bucket;
+        }));
+        fillButton=func_230480_a_(new Button(LEFT+36,TOP,130,18,label("fill_"+fillMode),button->{
+            fillMode=(fillMode+1)%4;button.func_238482_a_(label("fill_"+fillMode));
+        }));
+        materialButton=func_230480_a_(new Button(LEFT+36,TOP+21,130,18,label("choose_material"),button->{pickingMaterial=true;movement.clear();}));
+        fillButton.field_230694_p_=materialButton.field_230694_p_=bucket;
         int buttons = field_230709_l_ - 23;
         func_230480_a_(new Button(LEFT, buttons, 48, 18, label("frame"), button -> {
             orbitOffset=Vector3d.field_186680_a;
@@ -180,7 +202,7 @@ public final class SculptureScreen extends Screen {
                 animation = animation.withRest(pose);
             }
             SculptureTransform rest = animation == null ? pose : animation.sample(0);
-            SculptureNetwork.save(token, rest, animation);
+            SculptureNetwork.save(token, rest, animation, fills);
             func_231175_as__();
         }));
         func_230480_a_(new Button(controls + (sidebar+4)/2, buttons, (sidebar-4)/2, 18,
@@ -402,6 +424,7 @@ public final class SculptureScreen extends Screen {
 
     @Override
     public boolean func_231046_a_(int key, int scanCode, int modifiers) {
+        if(pickingMaterial) {if(key==GLFW.GLFW_KEY_ESCAPE) pickingMaterial=false;return true;}
         if (func_231172_r_() && !func_231174_t_() && (key == GLFW.GLFW_KEY_Z || key == GLFW.GLFW_KEY_Y)) {
             stopPlayback();
             finishEdit();
@@ -469,23 +492,34 @@ public final class SculptureScreen extends Screen {
         updateViewEntity();tile.editorPreview(playbackStart==0?pose:animation.sample(shownTime()));
     }
 
+    private static void applyGuiScale(Minecraft game) {
+        MainWindow window=game.func_228018_at_();
+        int scale=dev.sableprops.SculptureCamera.guiScale(window.func_198109_k(),window.func_198091_l());
+        int actual=window.func_216521_a(scale,game.func_211821_e());
+        if(actual>scale) {scale=Math.max(1,scale-1);actual=window.func_216521_a(scale,game.func_211821_e());}
+        game.field_71474_y.field_74335_Z=scale;
+        window.func_216525_a(actual);
+    }
+
     private boolean inViewport(double x, double y) {
         return x >= LEFT+36 && x < right && y >= TOP && y < bottom;
     }
 
     @Override
     public void func_230430_a_(MatrixStack stack, int mouseX, int mouseY, float partial) {
+        if(playbackStart==0&&!bucket) drawGizmos(stack);
+        fillButton.field_230694_p_=materialButton.field_230694_p_=bucket;
         func_238467_a_(stack,controls-5,0,field_230708_k_,field_230709_l_,0xd9161b23);
-        func_238467_a_(stack,LEFT-3,TOP-4,LEFT+32,TOP+toolStep*4,0xb5161b23);
+        func_238467_a_(stack,LEFT-3,TOP-4,LEFT+32,TOP+toolStep*5,0xb5161b23);
         if(animate) func_238467_a_(stack,LEFT-3,bottom, right+3,field_230709_l_-26,0xd9161b23);
         func_238476_c_(stack,field_230712_o_,label("free_controls").getString(),LEFT,8,0xffd0dbe8);
         func_238476_c_(stack,field_230712_o_,label("free_vertical").getString(),LEFT,19,0xffaabbd0);
-        if(playbackStart==0) drawGizmos(stack);
+
         super.func_230430_a_(stack, mouseX, mouseY, partial);
         if (animate) {
             renderTimeline(stack, mouseX, mouseY, partial);
         }
-        for(int kind=0;kind<4;kind++) drawToolIcon(stack,kind);
+        for(int kind=0;kind<5;kind++) drawToolIcon(stack,kind);
         for(int kind=0;kind<MODES.length;kind++) func_238476_c_(stack,field_230712_o_,label(MODES[kind]).getString(),controls,fields[kind][0].field_230691_m_-14,0xffd0dbe8);
         for (TextFieldWidget[] triplet : fields) {
             for (int axis = 0; axis < 3; axis++) {
@@ -495,17 +529,75 @@ public final class SculptureScreen extends Screen {
                 field.func_230430_a_(stack, mouseX, mouseY, partial);
             }
         }
+        if(bucketButton.func_231047_b_(mouseX,mouseY)) func_238652_a_(stack,label("bucket"),mouseX,mouseY);
+        if(pickingMaterial) drawMaterialPicker(stack,mouseX,mouseY);
         for(int kind=0;kind<4;kind++) if(selectors[kind].func_231047_b_(mouseX,mouseY)) func_238652_a_(stack,label("tool_"+MODES[kind]),mouseX,mouseY);
     }
 
     private void drawToolIcon(MatrixStack stack,int kind) {
         int y=TOP+kind*toolStep,size=Math.min(20,toolHeight-2);
-        if(flight.tool(kind)) func_238467_a_(stack,LEFT,y,LEFT+2,y+toolHeight,0xff59b8ff);
-        String[] names={"scale","position","rotation","pivot"};
+        boolean active=kind==4?bucket:flight.tool(kind);
+        if(active) func_238467_a_(stack,LEFT,y,LEFT+2,y+toolHeight,0xff59b8ff);
+        String[] names={"scale","position","rotation","pivot","bucket"};
         field_230706_i_.func_110434_K().func_110577_a(new ResourceLocation("sableprops","textures/gui/sculpture/"+names[kind]+".png"));
-        RenderSystem.enableBlend();RenderSystem.defaultBlendFunc();RenderSystem.color4f(1,1,1,flight.tool(kind)?1:.55f);
+        RenderSystem.enableBlend();RenderSystem.defaultBlendFunc();RenderSystem.color4f(1,1,1,active?1:.55f);
         stack.func_227860_a_();stack.func_227861_a_(LEFT+(28-size)*.5,y+(toolHeight-size)*.5,0);stack.func_227862_a_(size/20f,size/20f,1);
         func_238463_a_(stack,0,0,0,0,20,20,20,20);stack.func_227865_b_();RenderSystem.color4f(1,1,1,1);
+    }
+
+    private int inventoryX() {return Math.max(LEFT+38,(right-162)/2);}
+    private int inventoryY() {return Math.max(TOP+20,(bottom-104)/2);}
+    private void drawMaterialPicker(MatrixStack stack,int mouseX,int mouseY) {
+        func_238467_a_(stack,0,0,field_230708_k_,field_230709_l_,0x99000000);
+        int x=inventoryX(),y=inventoryY();
+        func_238467_a_(stack,x-7,y-19,x+169,y+83,0xff263140);
+        func_238476_c_(stack,field_230712_o_,label("choose_material").getString(),x,y-14,0xffffffff);
+        for(int cell=0;cell<36;cell++) {
+            int slot=cell<27?cell+9:cell-27;
+            int sx=x+cell%9*18,sy=y+cell/9*18+(cell>=27?5:0);
+            net.minecraft.item.ItemStack item=field_230706_i_.field_71439_g.field_71071_by.func_70301_a(slot);
+            boolean valid=item.func_77973_b() instanceof net.minecraft.item.BlockItem;
+            func_238467_a_(stack,sx,sy,sx+18,sy+18,valid?0xff64748a:0xff344052);
+            field_230706_i_.func_175599_af().func_180450_b(item,sx+1,sy+1);
+            if(valid&&mouseX>=sx&&mouseX<sx+18&&mouseY>=sy&&mouseY<sy+18) func_238652_a_(stack,item.func_200301_q(),mouseX,mouseY);
+        }
+    }
+    private boolean pickMaterial(double x,double y,int button) {
+        if(button!=0) return true;
+        int ix=inventoryX(),iy=inventoryY();
+        for(int cell=0;cell<36;cell++) {
+            int sx=ix+cell%9*18,sy=iy+cell/9*18+(cell>=27?5:0);
+            if(x<sx||x>=sx+18||y<sy||y>=sy+18) continue;
+            int slot=cell<27?cell+9:cell-27;
+            net.minecraft.item.ItemStack item=field_230706_i_.field_71439_g.field_71071_by.func_70301_a(slot);
+            if(item.func_77973_b() instanceof net.minecraft.item.BlockItem) {
+                materialSlot=slot;pickingMaterial=false;bucket=true;
+                materialButton.func_238482_a_(item.func_200301_q());
+            }
+            return true;
+        }
+        pickingMaterial=false;return true;
+    }
+    private void paint(double x,double y) {
+        if(materialSlot<0||fills.size()>=64||viewMatrix==null||projectionMatrix==null) return;
+        net.minecraft.item.ItemStack item=field_230706_i_.field_71439_g.field_71071_by.func_70301_a(materialSlot);
+        if(!(item.func_77973_b() instanceof net.minecraft.item.BlockItem)) {pickingMaterial=true;return;}
+        net.minecraft.util.math.vector.Matrix4f inverse=new net.minecraft.util.math.vector.Matrix4f(projectionMatrix);
+        inverse.func_226595_a_(viewMatrix);
+        if(!inverse.func_226600_c_()) return;
+        net.minecraft.util.math.vector.Vector4f ray=new net.minecraft.util.math.vector.Vector4f((float)(2*x/field_230708_k_-1),(float)(1-2*y/field_230709_l_),1,1);
+        ray.func_229372_a_(inverse);
+        if(Math.abs(ray.func_195915_d())<1e-8) return;
+        Vector3d direction=new Vector3d(ray.func_195910_a()/ray.func_195915_d(),ray.func_195913_b()/ray.func_195915_d(),ray.func_195914_c()/ray.func_195915_d()).func_72432_b();
+        Vector3d end=flight.position.func_178787_e(direction.func_186678_a(cameraRadius()*2));
+        Sculpture.Hit hit=Sculpture.traceEditable(field_230706_i_.field_71439_g,flight.position,end,1);
+        if(hit==null||hit.tile!=tile) return;
+        net.minecraft.block.BlockState state=Sculpture.materialState(((net.minecraft.item.BlockItem)item.func_77973_b()).func_179223_d(),item);
+        if(tile.fill(hit.square,state,fillMode,square->true)) {
+            fills.add(new SculptureNetwork.Fill(hit.square.key(),fillMode,materialSlot));
+            net.minecraft.block.SoundType sound=state.getSoundType(tile.func_145831_w(),new BlockPos(hit.func_216347_e()),field_230706_i_.field_71439_g);
+            field_230706_i_.field_71439_g.func_184185_a(sound.func_185841_e(),.6f,1);
+        }
     }
 
     private void renderTimeline(MatrixStack stack, int mouseX, int mouseY, float partial) {
@@ -571,18 +663,16 @@ public final class SculptureScreen extends Screen {
     }
 
     private void drawGizmos(MatrixStack stack) {
-        MainWindow window=field_230706_i_.func_228018_at_();double scale=window.func_198100_s();
-        RenderSystem.enableScissor((int)((LEFT+36)*scale),window.func_198091_l()-(int)(bottom*scale),(int)(Math.max(0,right-LEFT-36)*scale),(int)(Math.max(0,bottom-TOP)*scale));
         int selected=mode;
         try {for(int kind=0;kind<4;kind++) if(flight.tool(kind)) {mode=kind;drawGizmo(stack);}}
-        finally {mode=selected;RenderSystem.disableScissor();}
+        finally {mode=selected;}
     }
 
     private void drawGizmo(MatrixStack stack) {
         Vector3d origin = projection(gizmoOrigin());
         if(origin.field_72449_c<0) return;
         int x = (int) Math.round(origin.field_72450_a), y = (int) Math.round(origin.field_72448_b);
-        func_238467_a_(stack, x - 2, y - 2, x + 3, y + 3, 0xffffe09e);
+        if(mode!=SIZE) func_238467_a_(stack, x - 2, y - 2, x + 3, y + 3, 0xffffe09e);
         for (int axis = 0; axis < 3; axis++) {
             if (mode == ROTATION) {
                 Vector3d last = ringPoint(axis, 0);
@@ -593,9 +683,13 @@ public final class SculptureScreen extends Screen {
                 }
             } else {
                 Vector3d end = handleEnd(axis);
-                line(stack, origin, end, AXIS_COLORS[axis]);
+                if(mode!=SIZE) line(stack, origin, end, AXIS_COLORS[axis]);
+                if(end.field_72449_c<=0) continue;
                 int ex = (int) Math.round(end.field_72450_a), ey = (int) Math.round(end.field_72448_b);
-                func_238467_a_(stack, ex - 3, ey - 3, ex + 4, ey + 4, AXIS_COLORS[axis]);
+                if(mode==PIVOT) {
+                    for(int cy=-3;cy<=3;cy++) for(int cx=-3;cx<=3;cx++) if(cx*cx+cy*cy<=9)
+                        func_238467_a_(stack,ex+cx,ey+cy,ex+cx+1,ey+cy+1,AXIS_COLORS[axis]);
+                } else func_238467_a_(stack, ex - 3, ey - 3, ex + 4, ey + 4, AXIS_COLORS[axis]);
                 func_238476_c_(stack, field_230712_o_, AXES[axis], ex + 5, ey - 4, AXIS_COLORS[axis]);
             }
         }
@@ -617,7 +711,7 @@ public final class SculptureScreen extends Screen {
     }
 
     private Vector3d handleEnd(int axis) {
-        return projection(gizmoOrigin().func_178787_e(pose.worldAxis(mode, axis).func_186678_a((mode==POSITION?66:mode==SIZE?47:30) / pixelsPerBlock())));
+        return projection(gizmoOrigin().func_178787_e(pose.worldAxis(mode, axis).func_186678_a((mode==POSITION?42:mode==SIZE?51:25) / pixelsPerBlock())));
     }
 
     private Vector3d ringPoint(int axis, double angle) {
@@ -674,6 +768,10 @@ public final class SculptureScreen extends Screen {
 
     @Override
     public boolean func_231044_a_(double x, double y, int button) {
+        if(pickingMaterial) return pickMaterial(x,y,button);
+        if(bucket && button==0 && inViewport(x,y) && !(x>=LEFT+36 && x<LEFT+166 && y<TOP+40)) {
+            paint(x,y);return true;
+        }
         if (editingField != null && !editingField.func_231047_b_(x, y)) {
             editingField.func_146195_b(false);
             finishEdit();
@@ -786,6 +884,7 @@ public final class SculptureScreen extends Screen {
 
     @Override
     public boolean func_231043_a_(double x, double y, double amount) {
+        if(pickingMaterial) return true;
         if (!inViewport(x, y)) {
             return super.func_231043_a_(x, y, amount);
         }
@@ -811,7 +910,9 @@ public final class SculptureScreen extends Screen {
     @Override
     public void func_231164_f_() {
         if(!closed) {
-            closed=true;movement.clear();tile.editorPreview(null);EditorFadeBuffer.clear();
+            closed=true;movement.clear();tile.restoreMaterials(originalMaterials);tile.editorPreview(null);EditorFadeBuffer.clear();
+            field_230706_i_.field_71474_y.field_74335_Z=previousGuiScale;
+            field_230706_i_.func_228018_at_().func_216525_a(field_230706_i_.func_228018_at_().func_216521_a(previousGuiScale,field_230706_i_.func_211821_e()));
             if(field_230706_i_.func_175606_aa()==viewEntity) field_230706_i_.func_175607_a(previousCamera!=null&&previousCamera.field_70170_p==field_230706_i_.field_71441_e?previousCamera:field_230706_i_.field_71439_g);
         }
         super.func_231164_f_();

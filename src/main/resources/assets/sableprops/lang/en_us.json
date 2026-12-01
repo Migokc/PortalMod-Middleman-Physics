@@ -135,13 +135,19 @@
   "gui.sableprops.piston.ends_3": "Ends: Two heads",
   "message.sableprops.decoration.occupied": "The original cell contains a block or liquid. Clear it before enabling block space.",
   "message.sableprops.decoration.link_address": "A decoration already uses this link address. Place it in another cell, then transform it.",
-  "gui.sableprops.sculpture.free_controls": "MMB: orbit - Shift+MMB: pan - RMB: look - WASD: fly",
-  "gui.sableprops.sculpture.free_vertical": "E/Q: up/down - Shift: fast",
+  "gui.sableprops.sculpture.free_controls": "MMB: orbit - Shift+MMB: pan",
+  "gui.sableprops.sculpture.free_vertical": "RMB: look - WASD: fly - E/Q: up/down - Shift: fast",
   "gui.sableprops.sculpture.reset_view": "Player view",
   "gui.sableprops.sculpture.tool_size": "Scale",
   "gui.sableprops.sculpture.tool_position": "Move",
   "gui.sableprops.sculpture.tool_rotation": "Rotate",
   "gui.sableprops.sculpture.tool_pivot": "Pivot",
   "entity.sableprops.sculpture_cube": "Sculpture Cube",
-  "tooltip.portalmod.sableprops.sculpture_7": "- \u00a76Crouch + Place\u00a77 to spawn a physics cube instead"
+  "tooltip.portalmod.sableprops.sculpture_7": "- \u00a76Crouch + Place\u00a77 to spawn a physics cube instead",
+  "gui.sableprops.sculpture.bucket": "Fill material",
+  "gui.sableprops.sculpture.choose_material": "Choose inventory block",
+  "gui.sableprops.sculpture.fill_0": "Fill face",
+  "gui.sableprops.sculpture.fill_1": "Connected area",
+  "gui.sableprops.sculpture.fill_2": "Face default",
+  "gui.sableprops.sculpture.fill_3": "All-face defaults"
 }

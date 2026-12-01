@@ -4,6 +4,9 @@ import net.minecraft.util.math.AxisAlignedBB;
 final class SculptureCameraProbe {
     static void check() {
         SculptureCamera camera=new SculptureCamera(new Vector3d(2,4,8),0,0);
+        require(SculptureCamera.guiScale(1920,1080)==3,"Full HD editor did not choose scale 3");
+        require(SculptureCamera.guiScale(1280,720)==2,"Small editor window did not choose scale 2");
+        require(SculptureCamera.guiScale(854,480)==1,"Compact editor window did not choose scale 1");
         Vector3d target=new Vector3d(3,2,5);
         SculptureCamera orbit=new SculptureCamera(new Vector3d(3,2,-5),0,0);
         orbit.frame(target,10,Vector3d.field_186680_a,64);

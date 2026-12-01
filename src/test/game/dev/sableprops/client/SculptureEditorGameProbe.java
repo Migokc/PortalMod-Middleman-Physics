@@ -24,6 +24,7 @@ public final class SculptureEditorGameProbe {
     private static Vector3d initialEye;
     private static SculptureTransform original;
     private static double verticalStart;
+    private static int originalGuiScale;
     private static BlockPos pos;
     private static final Object LISTENER=new Object() {
         @net.minecraftforge.eventbus.api.SubscribeEvent public void frame(net.minecraftforge.event.TickEvent.RenderTickEvent event) {
@@ -36,6 +37,7 @@ public final class SculptureEditorGameProbe {
     public static boolean tick(Minecraft game)throws Exception {
         if(++ticks>150) throw new AssertionError("Editor lifecycle timed out");
         if(phase==0) {
+            originalGuiScale=game.field_71474_y.field_74335_Z;
             previous=game.func_175606_aa();initialEye=game.field_71460_t.func_215316_n().func_216785_c();
             pos=game.field_71439_g.func_233580_cy_().func_177982_a(0,0,4);
             game.field_71441_e.func_180501_a(pos,ForgeRegistries.BLOCKS.getValue(new ResourceLocation("sableprops:sculpture")).func_176223_P(),2);
@@ -44,6 +46,7 @@ public final class SculptureEditorGameProbe {
             SculptureScreen.open(GelHelperNetwork.worldId(game.field_71441_e),pos,UUID.randomUUID(),original,null);
             screen=(SculptureScreen)game.field_71462_r;
             require(screen.cameraState().position.func_72438_d(initialEye)<1e-5,"Camera did not start at the current view");
+            require(game.field_71474_y.field_74335_Z==SculptureCamera.guiScale(game.func_228018_at_().func_198109_k(),game.func_228018_at_().func_198091_l()),"Editor did not choose its responsive GUI scale");
             require(game.func_175606_aa()!=game.field_71439_g,"Editor still uses the player's body as its camera");
             screen.func_231044_a_(20,40,0);screen.func_231048_c_(20,40,0);
             screen.func_231044_a_(20,88,0);screen.func_231048_c_(20,88,0);
@@ -100,6 +103,7 @@ public final class SculptureEditorGameProbe {
             screen.func_231044_a_(24,screen.field_230709_l_-16,0);
             screen.func_231048_c_(24,screen.field_230709_l_-16,0);
             require(screen.cameraState().forward().func_72430_b(orbitCenter.func_178788_d(screen.cameraState().position).func_72432_b())>.99999,"Frame did not preserve orbit focus");
+            checkBucket(game);
             screen.func_231046_a_(GLFW.GLFW_KEY_W,0,0);
             phase=2;ticks=0;phaseFrame=frames;return false;
         }
@@ -131,6 +135,8 @@ public final class SculptureEditorGameProbe {
             screen.cameraState().position=initialEye.func_72441_c(10000,10000,10000);screen.advance();
             require(screen.cameraState().position.func_72438_d(game.field_71439_g.func_174824_e(1))<=game.field_71474_y.field_151451_c*16+.001,"Editor escaped the configured render distance");
             game.func_147108_a(null);
+            require(game.field_71474_y.field_74335_Z==originalGuiScale,"Editor did not restore the original GUI scale");
+            require(tile.material(new SculptureSquare(net.minecraft.util.Direction.UP,0,0))==null,"Cancel retained bucket preview materials");
             require(game.func_175606_aa()==previous,"Closing editor did not restore the prior camera");
             require(tile.transform().write().equals(original.write()),"Cancel retained the preview geometry");
             net.minecraftforge.common.MinecraftForge.EVENT_BUS.unregister(LISTENER);
@@ -140,6 +146,36 @@ public final class SculptureEditorGameProbe {
             return true;
         }
         return false;
+    }
+    private static void checkBucket(Minecraft game)throws Exception {
+        net.minecraft.item.ItemStack old=game.field_71439_g.field_71071_by.func_70301_a(9);
+        game.field_71439_g.field_71071_by.func_70299_a(9,new net.minecraft.item.ItemStack(net.minecraft.block.Blocks.field_150348_b));
+        Field bucket=SculptureScreen.class.getDeclaredField("bucketButton");bucket.setAccessible(true);
+        net.minecraft.client.gui.widget.button.Button button=(net.minecraft.client.gui.widget.button.Button)bucket.get(screen);
+        screen.func_231044_a_(button.field_230690_l_+3,button.field_230691_m_+3,0);
+        screen.func_231048_c_(button.field_230690_l_+3,button.field_230691_m_+3,0);
+        Field picking=SculptureScreen.class.getDeclaredField("pickingMaterial");picking.setAccessible(true);
+        require(picking.getBoolean(screen),"Bucket did not request an inventory material first");
+        Method ix=SculptureScreen.class.getDeclaredMethod("inventoryX"),iy=SculptureScreen.class.getDeclaredMethod("inventoryY");ix.setAccessible(true);iy.setAccessible(true);
+        screen.func_231044_a_((Integer)ix.invoke(screen)+4,(Integer)iy.invoke(screen)+4,0);
+        screen.func_231048_c_((Integer)ix.invoke(screen)+4,(Integer)iy.invoke(screen)+4,0);
+        require(!picking.getBoolean(screen),"Inventory block selection did not enable painting");
+        // Render matrices belong to the preceding frame. Project the current center through those same matrices.
+        Method center=SculptureScreen.class.getDeclaredMethod("center");center.setAccessible(true);
+        Method projection=SculptureScreen.class.getDeclaredMethod("projection",Vector3d.class);projection.setAccessible(true);
+        Vector3d projected=(Vector3d)projection.invoke(screen,center.invoke(screen));
+        // Restore the rendered camera position so the exact mouse ray uses a consistent view.
+        Field rendered=SculptureScreen.class.getDeclaredField("renderedCamera");rendered.setAccessible(true);
+        Vector3d position=screen.cameraState().position;
+        screen.cameraState().position=(Vector3d)rendered.get(screen);
+        screen.func_231044_a_(projected.field_72450_a,projected.field_72448_b,0);
+        screen.func_231048_c_(projected.field_72450_a,projected.field_72448_b,0);
+        screen.cameraState().position=position;
+        Field fills=SculptureScreen.class.getDeclaredField("fills");fills.setAccessible(true);
+        require(((java.util.List<?>)fills.get(screen)).size()==1,"Viewport bucket click did not fill a face");
+        screen.func_231044_a_(button.field_230690_l_+3,button.field_230691_m_+3,0);
+        screen.func_231048_c_(button.field_230690_l_+3,button.field_230691_m_+3,0);
+        game.field_71439_g.field_71071_by.func_70299_a(9,old);
     }
     private static void checkChangedKeys() throws Exception {
         Field time=SculptureScreen.class.getDeclaredField("timeField");time.setAccessible(true);

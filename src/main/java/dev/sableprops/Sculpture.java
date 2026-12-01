@@ -407,7 +407,7 @@ public final class Sculpture extends Block {
         }
     }
 
-    private static BlockState materialState(Block donor, ItemStack stack) {
+    public static BlockState materialState(Block donor, ItemStack stack) {
         BlockState state = donor.func_176223_P();
         CompoundNBT tag = stack.func_179543_a("BlockStateTag");
         if (tag != null) {
@@ -662,6 +662,7 @@ public final class Sculpture extends Block {
         private long signalTick;
         private boolean powered;
         private final Map<Integer, SquareData> squares = new HashMap<>();
+        private final Map<Direction, BlockState> faceMaterials = new java.util.EnumMap<>(Direction.class);
         final ReactiveCoatings reactive=new ReactiveCoatings();
         private AxisAlignedBB renderBounds;
         private PanelFrame frame;
@@ -766,7 +767,7 @@ public final class Sculpture extends Block {
 
         public BlockState material(SculptureSquare square) {
             SquareData data = squares.get(square.key());
-            return data == null ? null : data.material;
+            return data == null || data.material == null ? faceMaterials.get(square.side) : data.material;
         }
 
         public BlockState displayMaterial(SculptureSquare square) {
@@ -823,10 +824,10 @@ public final class Sculpture extends Block {
         }
 
         private boolean rotateTexture(SculptureSquare square) {
-            SquareData data = squares.get(square.key());
-            if (data == null || data.material == null) {
-                return false;
-            }
+            BlockState material=material(square);
+            if(material==null) return false;
+            SquareData data=squares.computeIfAbsent(square.key(),key->new SquareData());
+            if(data.material==null) {data.material=material;data.source=square.side;}
             data.textureTurns = (data.textureTurns + 1) % 4;
             changed();
             return true;
@@ -837,7 +838,8 @@ public final class Sculpture extends Block {
             if (!SculpturePatterns.supports(material)) {
                 return false;
             }
-            SquareData clicked = squares.get(square.key());
+            SquareData clicked = squares.computeIfAbsent(square.key(),key->new SquareData());
+            if(clicked.material==null) {clicked.material=material;clicked.source=square.side;}
             SculpturePatterns.Layout current = SculpturePatterns.Layout.of(clicked.style);
             SculpturePatterns.Layout next = current.next();
             SculptureSquare group = null;
@@ -944,6 +946,67 @@ public final class Sculpture extends Block {
                 data.style = 0;
                 changed();
             }
+        }
+
+        public void restoreMaterials(CompoundNBT saved) {
+            faceMaterials.clear();
+            CompoundNBT defaults=saved.func_74775_l("FaceMaterials");
+            for(Direction side:SIDES) if(defaults.func_150297_b(side.func_176610_l(),10))
+                faceMaterials.put(side,NBTUtil.func_190008_d(defaults.func_74775_l(side.func_176610_l())));
+            squares.values().forEach(data->{data.material=null;data.source=null;data.style=0;data.textureTurns=0;});
+            CompoundNBT surface=saved.func_74775_l("Squares");
+            for(String key:surface.func_150296_c()) {
+                int id;
+                try {id=Integer.parseInt(key);} catch(NumberFormatException ignored) {continue;}
+                CompoundNBT value=surface.func_74775_l(key);
+                if(!value.func_74764_b("State")) continue;
+                SquareData data=squares.computeIfAbsent(id,k->new SquareData());
+                data.material=NBTUtil.func_190008_d(value.func_74775_l("State"));
+                data.source=Direction.func_82600_a(value.func_74762_e("Source"));
+                data.style=value.func_74762_e("Style");data.originU=value.func_74762_e("GroupU");data.originV=value.func_74762_e("GroupV");
+                data.textureTurns=value.func_74762_e("TextureTurns")&3;
+            }
+            squares.entrySet().removeIf(entry->entry.getValue().material==null&&entry.getValue().gel==null);
+            refresh();
+        }
+
+        /** Fill the current face/region, or its expandable default, without changing coatings. */
+        public boolean fill(SculptureSquare start, BlockState material, int mode, java.util.function.Predicate<SculptureSquare> allowed) {
+            if (mode < 0 || mode > 3 || material == null || !start.exists(transform().box())) return false;
+            List<SculptureSquare> targets = new ArrayList<>();
+            if (mode == 1) {
+                BlockState original = material(start);
+                java.util.Set<Integer> seen = new java.util.HashSet<>();
+                java.util.ArrayDeque<SculptureSquare> queue = new java.util.ArrayDeque<>();
+                queue.add(start);
+                while (!queue.isEmpty()) {
+                    SculptureSquare square = queue.removeFirst();
+                    if (!square.exists(transform().box()) || !seen.add(square.key()) || material(square) != original) continue;
+                    targets.add(square);
+                    queue.add(new SculptureSquare(square.side, square.u+1, square.v));
+                    queue.add(new SculptureSquare(square.side, square.u-1, square.v));
+                    queue.add(new SculptureSquare(square.side, square.u, square.v+1));
+                    queue.add(new SculptureSquare(square.side, square.u, square.v-1));
+                }
+            } else for (Direction side : SIDES) if (mode == 3 || side == start.side) {
+                SculptureSquare axes = new SculptureSquare(side,0,0);
+                for (int v=0;v<axes.height(transform().box());v++) for(int u=0;u<axes.width(transform().box());u++)
+                    targets.add(new SculptureSquare(side,u,v));
+            }
+            if (targets.stream().anyMatch(square -> !allowed.test(square))) return false;
+            if (mode >= 2) {
+                for (Direction side : SIDES) if (mode == 3 || side == start.side) faceMaterials.put(side,material);
+                squares.forEach((key,data)-> {
+                    if (mode == 3 || SculptureSquare.fromKey(key).side == start.side) {
+                        data.material=null;data.source=null;data.style=0;data.textureTurns=0;
+                    }
+                });
+                squares.entrySet().removeIf(entry -> entry.getValue().material==null && entry.getValue().gel==null);
+            } else for (SculptureSquare square : targets) {
+                SquareData data=squares.computeIfAbsent(square.key(), key->new SquareData());
+                data.material=material;data.source=square.side;data.style=0;data.textureTurns=0;
+            }
+            changed();return true;
         }
 
         void setAnimation(SculptureTransform value, SculptureAnimation clip) {
@@ -1086,6 +1149,9 @@ public final class Sculpture extends Block {
                 surface.func_218657_a(Integer.toString(key), value);
             });
             tag.func_218657_a("Squares", surface);
+            CompoundNBT defaults = new CompoundNBT();
+            faceMaterials.forEach((side,material)->defaults.func_218657_a(side.func_176610_l(),NBTUtil.func_190009_a(material)));
+            tag.func_218657_a("FaceMaterials", defaults);
             return tag;
         }
 
@@ -1107,6 +1173,10 @@ public final class Sculpture extends Block {
             if (animation != null) {
                 transform = animation.sample(playhead);
             }
+            faceMaterials.clear();
+            CompoundNBT defaults = tag.func_74775_l("FaceMaterials");
+            for (Direction side : SIDES) if(defaults.func_150297_b(side.func_176610_l(),10))
+                faceMaterials.put(side,NBTUtil.func_190008_d(defaults.func_74775_l(side.func_176610_l())));
             squares.clear();
             if (tag.func_150297_b("Squares", 10)) {
                 CompoundNBT surface = tag.func_74775_l("Squares");

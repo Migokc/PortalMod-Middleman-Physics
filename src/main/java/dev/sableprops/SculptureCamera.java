@@ -5,6 +5,7 @@ import net.minecraft.util.math.vector.Vector3d;
 
 /** Client editor motion; never changes the player's position or sends movement packets. */
 public final class SculptureCamera {
+    public static int guiScale(int width,int height) {return Math.max(1,Math.min(3,Math.min(width/560,height/320)));}
     public Vector3d position;
     public float yaw,pitch;
     private int tools=1<<SculptureTransform.POSITION;

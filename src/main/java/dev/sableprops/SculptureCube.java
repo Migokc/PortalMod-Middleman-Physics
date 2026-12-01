@@ -36,8 +36,29 @@ public final class SculptureCube extends Cube {
         });
         bus.addListener((EntityAttributeCreationEvent event)->event.put(type,Cube.createAttributes().func_233813_a_()));
     }
+    public static ItemStack item() {return new ItemStack(ForgeRegistries.ITEMS.getValue(new ResourceLocation("sableprops","sculpture")));}
     public static boolean held(ItemStack stack) {return new ResourceLocation("sableprops","sculpture").equals(stack.func_77973_b().getRegistryName());}
     public static ActionResultType place(ItemUseContext context) {
+        World world=context.func_195991_k();PlayerEntity player=context.func_195999_j();
+        BlockPos clicked=context.func_195995_a();
+        net.minecraft.block.BlockState state=world.func_180495_p(clicked);
+        if(player!=null&&player.func_225608_bj_()&&state.func_177230_c() instanceof net.portalmod.common.sorted.cubedropper.CubeDropperBlock) {
+            BlockPos main=((net.portalmod.common.sorted.cubedropper.CubeDropperBlock)state.func_177230_c()).getMainPosition(state,clicked);
+            if(!world.func_175660_a(player,main)||!player.func_175151_a(main,context.func_196000_l(),context.func_195996_i())) return ActionResultType.FAIL;
+            if(!world.field_72995_K) {
+                net.minecraft.tileentity.TileEntity tile=world.func_175625_s(main);
+                if(!(tile instanceof net.portalmod.common.sorted.cubedropper.CubeDropperTileEntity)) return ActionResultType.FAIL;
+                net.portalmod.common.sorted.cubedropper.CubeDropperTileEntity dropper=(net.portalmod.common.sorted.cubedropper.CubeDropperTileEntity)tile;
+                if(!player.field_71075_bZ.field_75098_d) {
+                    if(dropper.getEntityType().orElse(null)==type) player.func_191521_c(new ItemStack(context.func_195996_i().func_77973_b()));
+                    else dropper.dropEgg();
+                    context.func_195996_i().func_190918_g(1);
+                }
+                dropper.removeAllEntities();dropper.setEntityNBT(type);dropper.func_70296_d();
+                world.func_184138_a(main,dropper.func_195044_w(),dropper.func_195044_w(),3);
+            }
+            return ActionResultType.SUCCESS;
+        }
         return place(context.func_195991_k(),context.func_195999_j(),context.func_221531_n(),context.func_195996_i(),context.func_221532_j(),
             Vector3d.func_237491_b_(context.func_196000_l().func_176730_m()),context.func_195995_a());
     }

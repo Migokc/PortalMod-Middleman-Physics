@@ -5,6 +5,7 @@
   "plugin": "dev.sableprops.mixin.SableMixinPlugin",
   "compatibilityLevel": "JAVA_8",
   "mixins": [
+    "SculptureDropperMixin",
     "GlacierPoseScopeMixin",
     "GlacierModelPhysicsMixin",
     "GlacierAirPhysicsMixin",
