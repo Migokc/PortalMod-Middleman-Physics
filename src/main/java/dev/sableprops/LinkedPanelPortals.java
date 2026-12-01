@@ -36,9 +36,7 @@ import net.portalmod.common.sorted.portal.PortalManager;
 import net.portalmod.common.sorted.portal.SPortalShotPacket;
 import net.portalmod.core.init.PacketInit;
 import net.portalmod.core.init.SoundInit;
-import net.portalmod.core.math.Vec3;
 import net.portalmod.core.util.ModUtil;
-import org.lex.apertureprops.slant.SlantSpawner;
 
 public final class LinkedPanelPortals {
     private static final String SUPPORT = "SablePropsLinkedPortalFaces";
@@ -187,9 +185,7 @@ public final class LinkedPanelPortals {
             if (PanelGelPortals.occupied(world, center, face.normal, up, gun, end) || !clear(world, surface, face.normal, up)) {
                 continue;
             }
-            PortalEntity portal = AddonSupport.apertureProps()
-                ? ApertureSpawner.spawn((ServerWorld) world, gun, end, hue, center, face.normal, up)
-                : spawnMounted((ServerWorld) world, gun, end, hue, center, face.normal, up);
+            PortalEntity portal = spawnMounted((ServerWorld) world, gun, end, hue, center, face.normal, up);
             if (portal != null) {
                 portal.getPersistentData().func_74778_a(SUPPORT, signature(support, true));
                 CompoundNBT mount = new CompoundNBT();
@@ -236,12 +232,6 @@ public final class LinkedPanelPortals {
         PortalManager.getInstance().put(gun, end, portal);
         world.func_217376_c(portal);
         return portal;
-    }
-
-    private static final class ApertureSpawner {
-        static PortalEntity spawn(ServerWorld world, UUID gun, PortalEnd end, String hue, Vector3d at, Vector3d normal, Vector3d up) {
-            return SlantSpawner.spawn(world, gun, end, hue, new Vec3(at), new Vec3(normal), new Vec3(up));
-        }
     }
 
     public static boolean survives(PortalEntity portal) {

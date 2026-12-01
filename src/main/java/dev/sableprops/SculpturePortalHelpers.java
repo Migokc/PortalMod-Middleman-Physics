@@ -39,7 +39,7 @@ public final class SculpturePortalHelpers {
         mount.func_74780_a("V", (local.field_72448_b - box.field_72338_b) / box.func_216360_c());
         mount.func_74780_a("W", (local.field_72449_c - box.field_72339_c) / box.func_216362_d());
         ((Mount) helper).sableprops$helperMount(mount);
-        helper.initAt(hit.tile.func_174877_v(), new Vec3(hit.func_216347_e()), new Vec3(hit.worldNormal()));
+        helper.mountAt(hit.tile.func_174877_v(), hit.func_216354_b(), hit.func_216347_e());
         Vector3d position = hit.func_216347_e().func_178787_e(hit.worldNormal().func_186678_a(.01));
         helper.func_70107_b(position.field_72450_a, position.field_72448_b, position.field_72449_c);
         if (player.field_70170_p.func_217376_c(helper) && !player.field_71075_bZ.field_75098_d) {
@@ -48,7 +48,7 @@ public final class SculpturePortalHelpers {
     }
 
     static BlockRayTraceResult snap(World world, Vector3d from, BlockRayTraceResult hit) {
-        return PortalPlacementHelperSupport.snap(world, from, hit, java.util.Collections.emptyList());
+        return PortalPlacementHelperSupport.snap(world, from, hit);
     }
 
     public static SlopePortals.Surface surface(World world, BlockPos anchor, CompoundNBT mount) {

@@ -49,6 +49,8 @@ final class AdhesionGameProbe {
         BlockPos base=origin.func_177982_a(0,20,0);
         world.func_180501_a(base,paint(metal,Direction.DOWN),2);
         LivingEntity cube=(LivingEntity)ForgeRegistries.ENTITIES.getValue(new ResourceLocation("portalmod:storage_cube")).func_200721_a(world);
+        // The resting-contact assertion must not include random spawn-yaw settling.
+        cube.field_70177_z=0; cube.field_70126_B=0;
         cube.func_70107_b(base.func_177958_n()+.6,base.func_177956_o()+.25,base.func_177952_p()+.6);world.func_217376_c(cube);
         Object sim=simulation(world);
         try {

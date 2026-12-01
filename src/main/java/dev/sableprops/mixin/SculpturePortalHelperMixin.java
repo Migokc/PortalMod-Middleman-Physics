@@ -51,6 +51,15 @@ abstract class SculpturePortalHelperMixin implements SculpturePortalHelpers.Moun
         }
     }
 
+    @Inject(method = "hasMount", at = @At("HEAD"), cancellable = true)
+    private void sableprops$validateSculptureMount(CallbackInfoReturnable<Boolean> info) {
+        PortalPlacementHelperEntity helper = sableprops$self();
+        CompoundNBT mount = sableprops$helperMount();
+        if (mount.func_74764_b("Side")) {
+            info.setReturnValue(SculpturePortalHelpers.surface(helper.field_70170_p, helper.getAnchor(), mount) != null);
+        }
+    }
+
     @Inject(method = "func_70071_h_", at = @At("HEAD"))
     private void sableprops$followSculpture(CallbackInfo info) {
         PortalPlacementHelperEntity helper = sableprops$self();

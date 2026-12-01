@@ -24,7 +24,7 @@ Forge 1.16.5 add-on for PortalMod 1.3.2 or newer. Install PortalMod: Middleman &
 
 
 
-PortalMod add-ons and Pehkui are optional. Entities that extend PortalMod's `Cube` class get physics automatically, with Glacier's Orbit Cube excluded. Other `TestElementEntity` props can opt in through `PhysicsProps.register(new ResourceLocation("modid", "prop"))` on both sides during setup. Physics hulls follow live entity dimensions, including Pehkui's hitbox scaling.
+PortalMod add-ons and Pehkui are optional. If ApertureProps is installed, use 1.2.1 or later. Entities that extend PortalMod's `Cube` class get physics automatically, with Glacier's Orbit Cube excluded. Other `TestElementEntity` props can opt in through `PhysicsProps.register(new ResourceLocation("modid", "prop"))` on both sides during setup. Physics hulls follow live entity dimensions, including Pehkui's hitbox scaling.
 
 
 
@@ -36,7 +36,7 @@ When Glacier is installed, player pose queries clean up collision contexts even 
 
 
 
-Use Python 3 and a JDK with `javac --release 8` support. Building all integrations uses the local SKlauncher jars for Forge 36.2.34, PortalMod, ApertureProps ALPHA 1.2, PortalMod Mod and GeckoLib 3.0.106. The first build downloads the pinned Box3D4j runtime from ModLabs and verifies its SHA-256.
+Use Python 3 and a JDK with `javac --release 8` support. Building all integrations uses the local SKlauncher jars for Forge 36.2.34, PortalMod, ApertureProps 1.2.1, PortalMod Mod and GeckoLib 3.0.106. The first build downloads the pinned Box3D4j runtime from ModLabs and verifies its SHA-256.
 
 
 
@@ -48,7 +48,7 @@ python build.py
 
 
 
-The output is `build/libs/sableprops-0.15.73.jar`. Use `--launcher` or `--instance` to select another SKlauncher directory or instance. Install the same version in `mods` on the client and server.
+The output is `build/libs/sableprops-0.15.74.jar`. Use `--launcher` or `--instance` to select another SKlauncher directory or instance. Install the same version in `mods` on the client and server.
 
 
 
@@ -76,7 +76,7 @@ Run `python build.py --test` to check native contacts, portal filtering, carry, 
 
 
 
-Run `python src/test/game/run.py --compat` for the isolated, hidden-client checks of Sculpture rays, camera obstruction, piston anchoring, Pehkui rendering, Glacier fields, FrankenTurret hopping and native hardlight bridge contacts. This requires the corresponding add-ons in the testing instance and does not control desktop input.
+Run `python src/test/game/run.py --compat --heap 5G` for the isolated, hidden-client checks of Sculpture rays, camera obstruction, piston anchoring, Pehkui rendering, Glacier fields, FrankenTurret hopping and native hardlight bridge contacts. This requires the corresponding add-ons in the testing instance and does not control desktop input.
 
 
 

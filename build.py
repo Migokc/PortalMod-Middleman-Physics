@@ -15,7 +15,7 @@ from piston_assets import package_piston
 ROOT = Path(__file__).resolve().parent
 FORGE = '1.16.5-36.2.34'
 MCP = '1.16.5-20210115.111550'
-ARTIFACT = ROOT / 'build/libs/sableprops-0.15.73.jar'
+ARTIFACT = ROOT / 'build/libs/sableprops-0.15.74.jar'
 PORTALMOD_VERSION = '1.3.2'
 BOX3D_VERSION = 'git-3362633-1.0.4-double'
 BOX3D_HASH = 'bab4299ec1ef345c7bac88854159233b92b8d20c12df2defaefe70b5e985d22b'
@@ -108,12 +108,14 @@ def build(launcher, instance, javac):
     box3d = box3d_runtime()
     panel_addon, = (jar for jar in (instance / 'mods').glob('*.jar')
                     if jar.name.lower().startswith('portalmod-mod-'))
+    aperture, = (jar for jar in (instance / 'mods').glob('*.jar')
+                 if jar.name.lower().startswith('apertureprops-'))
     dependencies = [
         library(launcher, f'net.minecraftforge:forge:{FORGE}:client'),
         library(launcher, f'net.minecraftforge:forge:{FORGE}:universal'),
         library(launcher, f'net.minecraft:client:{MCP}:srg'),
         portalmod_jar(instance),
-        instance / 'mods/apertureprops-ALPHA-1.2.jar',
+        aperture,
         panel_addon,
         instance / 'mods/geckolib-forge-1.16.5-3.0.106.jar',
         *runtime_libraries(launcher),
@@ -128,6 +130,9 @@ def build(launcher, instance, javac):
     # Compile/probe classpaths must never pick an old cached core before the selected jar.
     for cached in inputs.glob('portalmod-1.*.jar'):
         if cached.name != portalmod_jar(instance).name:
+            cached.unlink()
+    for cached in inputs.glob('apertureprops-*.jar'):
+        if cached.name != aperture.name:
             cached.unlink()
     classpath = []
     for jar in dependencies:
