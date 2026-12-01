@@ -16,6 +16,7 @@ public final class SableProps {
         WorldObject.register(FMLJavaModLoadingContext.get().getModEventBus(), MinecraftForge.EVENT_BUS);
         DecorationNetwork.register();
         GelHelper.register(FMLJavaModLoadingContext.get().getModEventBus(), MinecraftForge.EVENT_BUS);
+        SculptureCube.register(FMLJavaModLoadingContext.get().getModEventBus());
         Sculpture.register(FMLJavaModLoadingContext.get().getModEventBus(), MinecraftForge.EVENT_BUS);
         HydraulicPiston.register(FMLJavaModLoadingContext.get().getModEventBus());
     }

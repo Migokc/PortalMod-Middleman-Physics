@@ -13,6 +13,7 @@ import net.minecraft.util.ResourceLocation;
 
 public final class PropGelTextures {
     private static final int CACHE_SIZE = 128;
+    private static final ResourceLocation SCULPTURE_SKIN=new ResourceLocation("sableprops","textures/item/sculpture.png");
     private static final ResourceLocation CAMERA_SKIN = new ResourceLocation("portalmod_mod", "textures/block/camera.png");
     private static final Map<String, Entry> TEXTURES = new LinkedHashMap<>(CACHE_SIZE, 0.75f, true);
     private static final ThreadLocal<GelCoating> CURRENT = new ThreadLocal<>();
@@ -64,7 +65,7 @@ public final class PropGelTextures {
 
     private static boolean isSkin(ResourceLocation texture) {
         String path = texture.func_110623_a();
-        return CAMERA_SKIN.equals(texture) || ((path.startsWith("textures/entity/") || path.startsWith("textures/entities/"))
+        return SCULPTURE_SKIN.equals(texture) || CAMERA_SKIN.equals(texture) || ((path.startsWith("textures/entity/") || path.startsWith("textures/entities/"))
             && path.endsWith(".png") && !path.contains("emissive") && !path.contains("glow")
             && !path.contains("laser") && !path.contains("overlay"));
     }

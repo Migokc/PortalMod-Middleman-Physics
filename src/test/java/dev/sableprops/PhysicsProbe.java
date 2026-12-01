@@ -39,6 +39,7 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
 final class PhysicsProbe {
     public static void main(String[] args) throws ReflectiveOperationException, IOException {
+        CubeAxesProbe.check();
         SculptureCameraProbe.check();
         HeldPredictionProbe.check();
         ButtonOrientationProbe.check();

@@ -80,7 +80,7 @@ abstract class EntityRenderDispatcherMixin {
         ResourceLocation type = entity.func_200600_R().getRegistryName();
         boolean oldRadio = SABLEPROPS_RADIO.equals(type);
         boolean standalone = (entity instanceof Cube || SABLEPROPS_ADDITIONS_RADIO.equals(type))
-            && !(renderer instanceof LivingRenderer);
+            && !(renderer instanceof LivingRenderer)&&!(entity instanceof dev.sableprops.SculptureCube);
         if (pose == null || (!oldRadio && !standalone)) {
             renderer.func_225623_a_(entity, yaw, partialTick, matrix, buffers, light);
             return;

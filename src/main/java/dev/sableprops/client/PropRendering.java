@@ -24,7 +24,7 @@ public final class PropRendering {
 
     /** Capture the feet frame before Pehkui and renderer-specific model transforms. */
     public static void begin(Entity entity,MatrixStack matrix) {
-        if(!PhysicsProps.active(entity)) return;
+        if(!PhysicsProps.active(entity)&&!(entity instanceof dev.sableprops.SculptureCube)) return;
         Root root=new Root(entity,matrix);
         if(root.valid) ROOTS.get().push(root);
     }
@@ -78,6 +78,13 @@ public final class PropRendering {
         return PropGeometry.worldBounds(PropGeometry.localBox(entity), pivot, pose.rotation);
     }
 
+    public static void worldFrame(Entity entity,MatrixStack matrix) {
+        Root root=ROOTS.get().peek();
+        if(root!=null&&root.entity==entity&&root.matrix==matrix) {
+            matrix.func_227866_c_().func_227870_a_().func_226591_a_();matrix.func_227866_c_().func_227870_a_().func_226595_a_(root.position);
+            matrix.func_227866_c_().func_227872_b_().func_226114_a_(root.normal);
+        }
+    }
     public static void rotate(Entity entity, MatrixStack matrix, Quaternion rotation) {
         rotate(entity, matrix, rotation, 1);
     }

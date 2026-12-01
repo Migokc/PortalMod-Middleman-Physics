@@ -47,6 +47,7 @@ public final class SculptureGameProbe {
         finished = true;
         try {
             if("editor".equals(System.getProperty("sableprops.gameSuite"))) {
+                if(!SculptureAssetsGameProbe.tick(mc)) {finished=false;return;}
                 if(!dev.sableprops.client.SculptureEditorGameProbe.tick(mc)) {finished=false;return;}
             }
             else if("glacier".equals(System.getProperty("sableprops.gameSuite"))) {

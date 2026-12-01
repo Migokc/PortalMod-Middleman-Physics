@@ -489,21 +489,13 @@ public final class SculptureScreen extends Screen {
     }
 
     private void drawToolIcon(MatrixStack stack,int kind) {
-        int x=LEFT+14,y=TOP+kind*toolStep+toolHeight/2,color=flight.tool(kind)?0xff9bd4ff:0xffa0a8b0;
-        if(flight.tool(kind)) func_238467_a_(stack,LEFT, TOP+kind*toolStep,LEFT+2,TOP+kind*toolStep+toolHeight,0xff59b8ff);
-        if(kind==POSITION||kind==PIVOT) {
-            func_238467_a_(stack,x-6,y-1,x+7,y+1,color);func_238467_a_(stack,x-1,y-6,x+1,y+7,color);
-            if(kind==POSITION) {
-                for(int i=0;i<3;i++) {func_238467_a_(stack,x+4+i,y-3+i,x+5+i,y+4-i,color);func_238467_a_(stack,x-3+i,y-6+i,x+4-i,y-5+i,color);}
-            } else func_238467_a_(stack,x-2,y-2,x+3,y+3,0xffffdf9c);
-        } else if(kind==SIZE) {
-            func_238467_a_(stack,x-6,y-6,x+6,y-5,color);func_238467_a_(stack,x-6,y+5,x+6,y+6,color);
-            func_238467_a_(stack,x-6,y-6,x-5,y+6,color);func_238467_a_(stack,x+5,y-6,x+6,y+6,color);
-            line(stack,new Vector3d(x-3,y+3,1),new Vector3d(x+3,y-3,1),color);
-        } else {
-            for(int i=0;i<20;i++) {double a=i*Math.PI/12,b=(i+1)*Math.PI/12;line(stack,new Vector3d(x+Math.cos(a)*6,y+Math.sin(a)*6,1),new Vector3d(x+Math.cos(b)*6,y+Math.sin(b)*6,1),color);}
-            func_238467_a_(stack,x+2,y-7,x+7,y-5,color);
-        }
+        int y=TOP+kind*toolStep,size=Math.min(20,toolHeight-2);
+        if(flight.tool(kind)) func_238467_a_(stack,LEFT,y,LEFT+2,y+toolHeight,0xff59b8ff);
+        String[] names={"scale","position","rotation","pivot"};
+        field_230706_i_.func_110434_K().func_110577_a(new ResourceLocation("sableprops","textures/gui/sculpture/"+names[kind]+".png"));
+        RenderSystem.enableBlend();RenderSystem.defaultBlendFunc();RenderSystem.color4f(1,1,1,flight.tool(kind)?1:.55f);
+        stack.func_227860_a_();stack.func_227861_a_(LEFT+(28-size)*.5,y+(toolHeight-size)*.5,0);stack.func_227862_a_(size/20f,size/20f,1);
+        func_238463_a_(stack,0,0,0,0,20,20,20,20);stack.func_227865_b_();RenderSystem.color4f(1,1,1,1);
     }
 
     private void renderTimeline(MatrixStack stack, int mouseX, int mouseY, float partial) {

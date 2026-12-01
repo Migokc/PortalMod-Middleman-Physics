@@ -74,6 +74,10 @@ public final class Sculpture extends Block {
         });
         mod.addGenericListener(Item.class, (RegistryEvent.Register<Item> event) ->
             event.getRegistry().register(new BlockItem(block, new Item.Properties().func_200916_a(GelHelper.TAB)) {
+                @Override public net.minecraft.util.ActionResultType func_195939_a(net.minecraft.item.ItemUseContext context) {
+                    if(context.func_195999_j()!=null&&context.func_195999_j().func_225608_bj_()) return SculptureCube.place(context);
+                    return super.func_195939_a(context);
+                }
                 @Override public net.minecraft.util.ActionResultType func_195942_a(BlockItemUseContext context) {
                     BlockPos pos = context.func_195995_a();
                     if (at(context.func_195991_k(), pos) != null || HydraulicPiston.at(context.func_195991_k(), pos) != null) {
@@ -99,6 +103,8 @@ public final class Sculpture extends Block {
     }
 
     static BlockState state() { return block.func_176223_P(); }
+    public static BlockState placeholder() {return block.func_176223_P();}
+
     public static Tile at(World world, BlockPos pos) {
         Tile tile = SCULPTURES.getOrDefault(world, Collections.emptyMap()).get(pos);
         return tile != null && !tile.func_145837_r() ? tile : null;
@@ -265,6 +271,8 @@ public final class Sculpture extends Block {
             SculpturePortalHelpers.place(player, hand, hit);
         } else if (HydraulicPiston.handles(stack)) {
             HydraulicPiston.useOnSculpture(player, stack, hit);
+        } else if (player.func_225608_bj_() && SculptureCube.held(stack)) {
+            SculptureCube.place(player.field_70170_p,player,hand,stack,hit.func_216347_e(),hit.worldNormal(),hit.tile.func_174877_v());
         } else if (player.func_225608_bj_() && stack.func_77973_b() instanceof BlockItem) {
             placeWorldBlock(player, hand, hit);
         } else if (SculptureSignals.mark(player, hand, stack, hit.tile)) {

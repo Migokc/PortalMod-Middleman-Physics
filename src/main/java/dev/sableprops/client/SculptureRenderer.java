@@ -107,11 +107,12 @@ public final class SculptureRenderer extends TileEntityRenderer<Sculpture.Tile> 
                     if (pattern != null) {
                         turns += tile.patternTurns(square);
                     }
+                    BlockState skin=pattern==null&&tile.material(square)==null?Sculpture.placeholder():material;
                     AxisAlignedBB patch = square.bounds(pose.box(), 0);
                     BlockPos tint = new BlockPos(pose.worldPoint(anchor, patch.func_189972_c()));
                     boolean translucent = net.minecraft.client.renderer.RenderTypeLookup.canRenderInLayer(material, RenderType.func_228645_f_());
                     if (!material.func_203425_a(net.minecraft.block.Blocks.field_180401_cv) && translucent == transparent) {
-                        renderSurface(patch, side, textures(materialCache, material, source, false), matrix,
+                        renderSurface(patch, side, textures(materialCache, skin, source, false), matrix,
                             vertices, world, tint, material, light, overlay, turns & 3, lighting);
                     }
                     Block gel = transparent ? tile.gel(square) : null;

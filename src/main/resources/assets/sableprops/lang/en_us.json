@@ -141,5 +141,7 @@
   "gui.sableprops.sculpture.tool_size": "Scale",
   "gui.sableprops.sculpture.tool_position": "Move",
   "gui.sableprops.sculpture.tool_rotation": "Rotate",
-  "gui.sableprops.sculpture.tool_pivot": "Pivot"
+  "gui.sableprops.sculpture.tool_pivot": "Pivot",
+  "entity.sableprops.sculpture_cube": "Sculpture Cube",
+  "tooltip.portalmod.sableprops.sculpture_7": "- \u00a76Crouch + Place\u00a77 to spawn a physics cube instead"
 }
