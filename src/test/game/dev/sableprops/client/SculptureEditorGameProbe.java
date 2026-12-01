@@ -23,6 +23,7 @@ public final class SculptureEditorGameProbe {
     private static Entity previous;
     private static Vector3d initialEye;
     private static SculptureTransform original;
+    private static double verticalStart;
     private static BlockPos pos;
     private static final Object LISTENER=new Object() {
         @net.minecraftforge.eventbus.api.SubscribeEvent public void frame(net.minecraftforge.event.TickEvent.RenderTickEvent event) {
@@ -83,20 +84,27 @@ public final class SculptureEditorGameProbe {
         }
         if(phase==2&&frames-phaseFrame>=3) {
             screen.func_223281_a_(GLFW.GLFW_KEY_W,0,0);
+            screen.cameraState().pitch=0;verticalStart=screen.cameraState().position.field_72448_b;
+            screen.func_231046_a_(GLFW.GLFW_KEY_E,0,0);
             screen.func_231044_a_(screen.field_230708_k_-Math.max(112,Math.min(154,screen.field_230708_k_/4)),12,0);screen.func_231048_c_(screen.field_230708_k_-Math.max(112,Math.min(154,screen.field_230708_k_/4)),12,0);
             Field animated=SculptureScreen.class.getDeclaredField("animate");animated.setAccessible(true);
             require(animated.getBoolean(screen),"Animation toolbar button did not open the timeline");
             phase=3;ticks=0;phaseFrame=frames;return false;
         }
         if(phase==3&&frames-phaseFrame>=3) {
+            screen.func_223281_a_(GLFW.GLFW_KEY_E,0,0);
+            require(screen.cameraState().position.field_72448_b>verticalStart+.05,"E did not move the free camera up");
             require(game.field_71462_r==screen&&game.func_175606_aa()!=game.field_71439_g,"Animation tab lost the free camera");
             try {checkChangedKeys();} catch(AssertionError failure) {controlFailures.add(failure.getMessage());}
             snapshot(game,"sculpture-editor-animation.png");
             screen.cameraState().position=game.field_71439_g.func_213303_ch().func_72441_c(1.3,1,0);
             screen.cameraState().yaw=90;screen.cameraState().pitch=0;
+            verticalStart=screen.cameraState().position.field_72448_b;screen.func_231046_a_(GLFW.GLFW_KEY_Q,0,0);
             phase=4;ticks=0;phaseFrame=frames;return false;
         }
         if(phase==4&&frames-phaseFrame>=3) {
+            screen.func_223281_a_(GLFW.GLFW_KEY_Q,0,0);
+            require(screen.cameraState().position.field_72448_b<verticalStart-.05,"Q did not move the free camera down");
             require(SculptureEditor.alpha(game.field_71439_g)>.1&&SculptureEditor.alpha(game.field_71439_g)<.9,"Near player did not become partially transparent");
             snapshot(game,"sculpture-editor-fade.png");
             screen.cameraState().position=initialEye.func_72441_c(10000,10000,10000);screen.advance();

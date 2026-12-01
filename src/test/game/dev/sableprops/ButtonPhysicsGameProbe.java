@@ -51,6 +51,18 @@ final class ButtonPhysicsGameProbe {
                 Vector3d x=PropGeometry.rotate(GlacierUpdateGameProbe.body(world,cube).rotation(),new Vector3d(1,0,0));
                 if(Math.max(Math.abs(x.field_72450_a),Math.abs(x.field_72449_c))<.998)
                     throw new AssertionError("Button did not align cube to its nearest equivalent angle: "+id+" x="+x+" velocity="+GlacierUpdateGameProbe.body(world,cube).velocity()+" angular="+GlacierUpdateGameProbe.body(world,cube).spin()+" supported="+GlacierUpdateGameProbe.body(world,cube).bottomSupported());
+                TestElementEntity second=EntityInit.STORAGE_CUBE.get().func_200721_a(world);
+                second.field_70177_z=0;
+                second.func_70107_b(cube.func_226277_ct_()+.8,cube.func_226278_cu_(),cube.func_226281_cx_());world.func_217376_c(second);
+                try {
+                    GlacierUpdateGameProbe.tick(world);
+                    NativeSpace.Body other=GlacierUpdateGameProbe.body(world,second);other.velocity(Vector3d.field_186680_a);
+                    ButtonPhysics.assist(world,other,PropGeometry.worldBounds(PropGeometry.localBox(second),other.center(),other.rotation()));
+                    if(other.velocity().func_72433_c()>.001)throw new AssertionError("Occupied button attracts a second cube: "+other.velocity());
+                    cube.func_70106_y();GlacierUpdateGameProbe.tick(world);other.velocity(Vector3d.field_186680_a);
+                    ButtonPhysics.assist(world,other,PropGeometry.worldBounds(PropGeometry.localBox(second),other.center(),other.rotation()));
+                    if(other.velocity().func_72433_c()<.01)throw new AssertionError("Button did not release its old presser");
+                } finally {second.func_70106_y();}
                 System.out.println("BUTTON_PHYSICS_PASS "+id+" shared quadrant center, resting prop error="+error);
             } finally {cube.func_70106_y();}
             pos=pos.func_177982_a(6,0,0);

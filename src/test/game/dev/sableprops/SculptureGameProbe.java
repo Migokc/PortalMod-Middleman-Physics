@@ -46,7 +46,15 @@ public final class SculptureGameProbe {
         if (mc.field_71439_g == null || mc.field_71441_e == null || ++ready < 30) return;
         finished = true;
         try {
-            if("editor".equals(System.getProperty("sableprops.gameSuite"))) {
+            if("contacts".equals(System.getProperty("sableprops.gameSuite"))) {
+                java.util.concurrent.CompletableFuture<Void> done=new java.util.concurrent.CompletableFuture<>();
+                mc.func_71401_C().execute(()-> {
+                    try {SculptureContactGameProbe.check(mc.func_71401_C().func_241755_D_(),mc.field_71439_g.func_233580_cy_().func_177982_a(8,80,0));done.complete(null);}
+                    catch(Throwable failure) {done.completeExceptionally(failure);}
+                });
+                done.get(45,java.util.concurrent.TimeUnit.SECONDS);
+            }
+            else if("editor".equals(System.getProperty("sableprops.gameSuite"))) {
                 if(!Boolean.getBoolean("sableprops.editorUiOnly")&&!SculptureAssetsGameProbe.tick(mc)) {finished=false;return;}
                 if(!dev.sableprops.client.SculptureEditorGameProbe.tick(mc)) {finished=false;return;}
             }
