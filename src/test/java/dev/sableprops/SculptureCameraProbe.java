@@ -11,6 +11,14 @@ final class SculptureCameraProbe {
         require(Math.abs(orbit.position.func_72438_d(target)-10)<1e-6,"Orbit changed camera distance");
         require(orbit.forward().func_72430_b(target.func_178788_d(orbit.position).func_72432_b())>.999999,"Orbit stopped facing its center");
         require(orbit.position.field_72450_a>7,"Orbit drag panned instead of circling");
+        Vector3d beforePan=orbit.position;
+        float panYaw=orbit.yaw,panPitch=orbit.pitch;
+        Vector3d pan=orbit.pan(20,-10,Vector3d.field_186680_a,64);
+        require(pan.func_72433_c()>.5&&orbit.position.func_72438_d(beforePan.func_178787_e(pan))<1e-8,"Pan did not translate the camera");
+        require(orbit.yaw==panYaw&&orbit.pitch==panPitch,"Panning rotated the camera");
+        target=target.func_178787_e(pan);
+        orbit.orbit(target,10,5,Vector3d.field_186680_a,64);
+        require(Math.abs(orbit.position.func_72438_d(target)-10)<1e-6,"Panning did not retain the translated orbit focus");
         orbit.orbit(target,1000,1000,Vector3d.field_186680_a,12);
         require(orbit.position.func_72438_d(Vector3d.field_186680_a)<=12,"Orbit escaped render distance");
         orbit.frame(target,30,Vector3d.field_186680_a,8);

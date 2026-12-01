@@ -53,6 +53,7 @@ public final class SculptureScreen extends Screen {
     private final java.util.Set<Integer> movement=new java.util.HashSet<>();
     private net.minecraft.util.math.vector.Matrix4f viewMatrix,projectionMatrix;
     private Vector3d renderedCamera;
+    private Vector3d orbitOffset=Vector3d.field_186680_a;
     private long lastFrame;
     private boolean closed;
     private final TextFieldWidget[][] fields = new TextFieldWidget[4][3];
@@ -161,12 +162,14 @@ public final class SculptureScreen extends Screen {
         }
         int buttons = field_230709_l_ - 23;
         func_230480_a_(new Button(LEFT, buttons, 48, 18, label("frame"), button -> {
+            orbitOffset=Vector3d.field_186680_a;
             Vector3d target=center();
             double distance=Math.max(3,pose.vector(SIZE).func_72433_c()*1.15);
             flight.frame(target,distance,playerOrigin(),cameraRadius());
             updateViewEntity();
         }));
         func_230480_a_(new Button(LEFT+52,buttons,62,18,label("reset_view"),button->{
+            orbitOffset=Vector3d.field_186680_a;
             flight.position=playerOrigin();flight.yaw=field_230706_i_.field_71439_g.field_70177_z;flight.pitch=field_230706_i_.field_71439_g.field_70125_A;
             updateViewEntity();
         }));
@@ -742,7 +745,9 @@ public final class SculptureScreen extends Screen {
             syncing = false;
             validate();
         } else if (button == 2) {
-            flight.orbit(center(),dx,dy,playerOrigin(),cameraRadius());
+            if(func_231172_r_()||movement.contains(GLFW.GLFW_KEY_LEFT_SHIFT)||movement.contains(GLFW.GLFW_KEY_RIGHT_SHIFT)) {
+                orbitOffset=orbitOffset.func_178787_e(flight.pan(dx,dy,playerOrigin(),cameraRadius()));
+            } else flight.orbit(center().func_178787_e(orbitOffset),dx,dy,playerOrigin(),cameraRadius());
             updateViewEntity();
         } else if(button==1) {
             flight.look(dx,dy);updateViewEntity();

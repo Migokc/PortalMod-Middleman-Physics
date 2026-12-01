@@ -16,6 +16,12 @@ public final class SculptureCamera {
         position=limit(target.func_178788_d(forward().func_186678_a(Math.max(.1,distance))),origin,radius);
         aim(target);
     }
+    public Vector3d pan(double dx,double dy,Vector3d origin,double radius) {
+        Vector3d before=position;
+        Vector3d up=right().func_72431_c(forward());
+        position=limit(position.func_178787_e(right().func_186678_a(-dx*.025)).func_178787_e(up.func_186678_a(dy*.025)),origin,radius);
+        return position.func_178788_d(before);
+    }
     public void orbit(Vector3d target,double dx,double dy,Vector3d origin,double radius) {
         double distance=position.func_72438_d(target);
         if(distance<.1) return;

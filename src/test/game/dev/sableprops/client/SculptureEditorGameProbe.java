@@ -88,6 +88,15 @@ public final class SculptureEditorGameProbe {
             screen.func_231048_c_(mx+40,my+20,2);
             require(Math.abs(screen.cameraState().position.func_72438_d(orbitCenter)-orbitDistance)<1e-5,"Middle mouse changed orbit radius");
             require(screen.cameraState().forward().func_72430_b(orbitCenter.func_178788_d(screen.cameraState().position).func_72432_b())>.99999,"Middle mouse did not orbit the Sculpture");
+            Vector3d beforePan=screen.cameraState().position;
+            float panYaw=screen.cameraState().yaw,panPitch=screen.cameraState().pitch;
+            screen.func_231046_a_(GLFW.GLFW_KEY_LEFT_SHIFT,0,0);
+            screen.func_231044_a_(mx,my,2);
+            screen.func_231045_a_(mx+20,my+10,2,20,10);
+            screen.func_231048_c_(mx+20,my+10,2);
+            screen.func_223281_a_(GLFW.GLFW_KEY_LEFT_SHIFT,0,0);
+            require(screen.cameraState().position.func_72438_d(beforePan)>.5,"Shift-middle mouse did not pan");
+            require(screen.cameraState().yaw==panYaw&&screen.cameraState().pitch==panPitch,"Shift-middle mouse orbited instead of panning");
             screen.func_231044_a_(24,screen.field_230709_l_-16,0);
             screen.func_231048_c_(24,screen.field_230709_l_-16,0);
             require(screen.cameraState().forward().func_72430_b(orbitCenter.func_178788_d(screen.cameraState().position).func_72432_b())>.99999,"Frame did not preserve orbit focus");
