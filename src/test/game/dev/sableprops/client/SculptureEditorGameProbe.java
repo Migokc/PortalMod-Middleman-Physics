@@ -71,6 +71,7 @@ public final class SculptureEditorGameProbe {
             require(SculptureTransform.read(tile.func_189517_E_().func_74775_l("Transform")).component(SculptureTransform.SIZE,0)==original.component(SculptureTransform.SIZE,0),"Preview modified serialized state before Done");
             require(bodyRenders>0,"The player body was not rendered in the real world");
             checkFadeBuffer();checkFontFade();
+            try {checkFadeDepth(game);} catch(AssertionError failure) {controlFailures.add(failure.getMessage());System.out.println("EDITOR_FADE_DEPTH_FAIL "+failure.getMessage());}
             try {checkToolPixels(game);} catch(AssertionError failure) {controlFailures.add(failure.getMessage());}
             snapshot(game,"sculpture-editor-world.png");
             // Use projected handle position, then deliver a real mouse drag.
@@ -160,6 +161,21 @@ public final class SculptureEditorGameProbe {
         screen.func_231044_a_((Integer)ix.invoke(screen)+4,(Integer)iy.invoke(screen)+4,0);
         screen.func_231048_c_((Integer)ix.invoke(screen)+4,(Integer)iy.invoke(screen)+4,0);
         require(!picking.getBoolean(screen),"Inventory block selection did not enable painting");
+        screen.func_230430_a_(new com.mojang.blaze3d.matrix.MatrixStack(),0,0,0);
+        Field fill=SculptureScreen.class.getDeclaredField("fillButton");fill.setAccessible(true);
+        Field fillMode=SculptureScreen.class.getDeclaredField("fillMode");fillMode.setAccessible(true);
+        net.minecraft.client.gui.widget.button.Button modes=(net.minecraft.client.gui.widget.button.Button)fill.get(screen);
+        for(int expected=1;expected<=4;expected++) {
+            screen.func_231044_a_(modes.field_230690_l_+5,modes.field_230691_m_+5,0);
+            screen.func_231048_c_(modes.field_230690_l_+5,modes.field_230691_m_+5,0);
+            require(fillMode.getInt(screen)==expected%4,"Fill-mode button did not cycle to mode "+expected%4);
+        }
+        Field material=SculptureScreen.class.getDeclaredField("materialButton");material.setAccessible(true);
+        net.minecraft.client.gui.widget.button.Button change=(net.minecraft.client.gui.widget.button.Button)material.get(screen);
+        screen.func_231044_a_(change.field_230690_l_+5,change.field_230691_m_+5,0);
+        screen.func_231048_c_(change.field_230690_l_+5,change.field_230691_m_+5,0);
+        require(picking.getBoolean(screen),"Material button did not reopen inventory selection");
+        screen.func_231046_a_(GLFW.GLFW_KEY_ESCAPE,0,0);
         // Render matrices belong to the preceding frame. Project the current center through those same matrices.
         Method center=SculptureScreen.class.getDeclaredMethod("center");center.setAccessible(true);
         Method projection=SculptureScreen.class.getDeclaredMethod("projection",Vector3d.class);projection.setAccessible(true);
@@ -221,6 +237,42 @@ public final class SculptureEditorGameProbe {
             int bucketBottom=(int)((bucketY+height.getInt(screen)-2.5)*image.func_195714_b()/screen.field_230709_l_);
             require(image.func_195709_a(x,bucketTop)==image.func_195709_a(x,bucketBottom),"Bucket toggle leaks widget atlas pixels along its bottom");
         }
+    }
+    private static void checkFadeDepth(Minecraft game) {
+        final RenderType[] selected={null};
+        final com.mojang.blaze3d.vertex.IVertexBuilder[] sink={null};
+        sink[0]=(com.mojang.blaze3d.vertex.IVertexBuilder)Proxy.newProxyInstance(SculptureEditorGameProbe.class.getClassLoader(),new Class[]{com.mojang.blaze3d.vertex.IVertexBuilder.class},(o,m,a)->m.getReturnType()==void.class?null:sink[0]);
+        EditorFadeBuffer fade=new EditorFadeBuffer(type->{selected[0]=type;return sink[0];},.5f);
+        fade.getBuffer(RenderType.func_228638_b_(new ResourceLocation("minecraft:textures/entity/steve.png")));
+        net.minecraft.client.shader.Framebuffer frame=new net.minecraft.client.shader.Framebuffer(32,32,true,false);
+        int matrixMode=org.lwjgl.opengl.GL11.glGetInteger(org.lwjgl.opengl.GL11.GL_MATRIX_MODE);
+        int program=org.lwjgl.opengl.GL11.glGetInteger(org.lwjgl.opengl.GL20.GL_CURRENT_PROGRAM);
+        org.lwjgl.opengl.GL11.glPushAttrib(org.lwjgl.opengl.GL11.GL_ALL_ATTRIB_BITS);
+        org.lwjgl.opengl.GL11.glMatrixMode(org.lwjgl.opengl.GL11.GL_PROJECTION);org.lwjgl.opengl.GL11.glPushMatrix();org.lwjgl.opengl.GL11.glLoadIdentity();
+        org.lwjgl.opengl.GL11.glMatrixMode(org.lwjgl.opengl.GL11.GL_MODELVIEW);org.lwjgl.opengl.GL11.glPushMatrix();org.lwjgl.opengl.GL11.glLoadIdentity();
+        try {
+            frame.func_147610_a(true);org.lwjgl.opengl.GL20.glUseProgram(0);
+            org.lwjgl.opengl.GL11.glDepthMask(true);org.lwjgl.opengl.GL11.glClearDepth(1);org.lwjgl.opengl.GL11.glClear(org.lwjgl.opengl.GL11.GL_DEPTH_BUFFER_BIT);
+            selected[0].func_228547_a_();
+            try {depthQuad(-.5);} finally {selected[0].func_228549_b_();}
+            org.lwjgl.opengl.GL11.glDepthMask(true);depthQuad(.5);
+            java.nio.FloatBuffer depths=org.lwjgl.BufferUtils.createFloatBuffer(32*32);
+            org.lwjgl.opengl.GL11.glReadPixels(0,0,32,32,org.lwjgl.opengl.GL11.GL_DEPTH_COMPONENT,org.lwjgl.opengl.GL11.GL_FLOAT,depths);
+            int near=0;for(int i=0;i<32*32;i++) if(depths.get(i)<.5) near++;
+            require(near>256&&near<768,"Faded player lost depth ordering: visible foreground samples="+near);
+        } finally {
+            org.lwjgl.opengl.GL11.glMatrixMode(org.lwjgl.opengl.GL11.GL_MODELVIEW);org.lwjgl.opengl.GL11.glPopMatrix();
+            org.lwjgl.opengl.GL11.glMatrixMode(org.lwjgl.opengl.GL11.GL_PROJECTION);org.lwjgl.opengl.GL11.glPopMatrix();
+            org.lwjgl.opengl.GL11.glMatrixMode(matrixMode);org.lwjgl.opengl.GL11.glPopAttrib();org.lwjgl.opengl.GL20.glUseProgram(program);
+            frame.func_147608_a();game.func_147110_a().func_147610_a(true);
+        }
+    }
+    private static void depthQuad(double z) {
+        org.lwjgl.opengl.GL11.glEnable(org.lwjgl.opengl.GL11.GL_DEPTH_TEST);org.lwjgl.opengl.GL11.glDepthFunc(org.lwjgl.opengl.GL11.GL_LEQUAL);
+        org.lwjgl.opengl.GL11.glDisable(org.lwjgl.opengl.GL11.GL_ALPHA_TEST);org.lwjgl.opengl.GL11.glDisable(org.lwjgl.opengl.GL11.GL_CULL_FACE);
+        org.lwjgl.opengl.GL11.glBegin(org.lwjgl.opengl.GL11.GL_QUADS);
+        org.lwjgl.opengl.GL11.glVertex3d(-1,-1,z);org.lwjgl.opengl.GL11.glVertex3d(1,-1,z);org.lwjgl.opengl.GL11.glVertex3d(1,1,z);org.lwjgl.opengl.GL11.glVertex3d(-1,1,z);
+        org.lwjgl.opengl.GL11.glEnd();
     }
     private static void checkFadeBuffer() {
         final int[] alpha={-1};final RenderType[] selected={null};
