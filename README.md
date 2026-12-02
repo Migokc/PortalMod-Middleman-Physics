@@ -48,7 +48,7 @@ python build.py
 
 
 
-The output is `build/libs/sableprops-0.15.78.jar`. Use `--launcher` or `--instance` to select another SKlauncher directory or instance. Install the same version in `mods` on the client and server.
+The output is `build/libs/sableprops-0.15.79.jar`. Use `--launcher` or `--instance` to select another SKlauncher directory or instance. Install the same version in `mods` on the client and server.
 
 
 

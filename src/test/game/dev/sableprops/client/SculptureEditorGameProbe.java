@@ -326,11 +326,15 @@ public final class SculptureEditorGameProbe {
             return m.getReturnType()==void.class?null:vertex[0];
         });
         EditorFadeBuffer fade=new EditorFadeBuffer(type->{selected[0]=type;return vertex[0];},.5f);
-        for(String texture:new String[]{"minecraft:textures/entity/steve.png","minecraft:textures/models/armor/iron_layer_1.png"}) {
+        for(String texture:new String[]{"minecraft:textures/entity/steve.png","minecraft:textures/models/armor/iron_layer_1.png","minecraft:textures/misc/shadow.png","minecraft:textures/atlas/blocks.png"}) {
             fade.getBuffer(RenderType.func_228638_b_(new ResourceLocation(texture))).func_225586_a_(255,255,255,255);
             require(alpha[0]==255,"Coverage fade changed the material alpha: "+alpha[0]);
             selected[0].func_228547_a_();
             try {
+                com.mojang.blaze3d.systems.RenderSystem.activeTexture(org.lwjgl.opengl.GL13.GL_TEXTURE0);
+                int bound=org.lwjgl.opengl.GL11.glGetInteger(org.lwjgl.opengl.GL11.GL_TEXTURE_BINDING_2D);
+                int expected=Minecraft.func_71410_x().func_110434_K().func_229267_b_(new ResourceLocation(texture)).func_110552_b();
+                require(bound==expected,"Faded material bound another texture: "+texture);
                 require(org.lwjgl.opengl.GL11.glIsEnabled(org.lwjgl.opengl.GL11.GL_POLYGON_STIPPLE),"Avatar render state did not enable coverage fading");
                 require(org.lwjgl.opengl.GL11.glGetBoolean(org.lwjgl.opengl.GL11.GL_DEPTH_WRITEMASK),"Coverage fade removed the material depth mask");
             } finally {selected[0].func_228549_b_();}

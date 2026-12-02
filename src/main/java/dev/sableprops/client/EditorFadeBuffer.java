@@ -48,6 +48,10 @@ final class EditorFadeBuffer implements IRenderTypeBuffer {
                     org.lwjgl.opengl.GL11.glEnable(org.lwjgl.opengl.GL11.GL_POLYGON_STIPPLE);
                 },()->{org.lwjgl.opengl.GL11.glDisable(org.lwjgl.opengl.GL11.GL_POLYGON_STIPPLE);source.func_228549_b_();});
         }
+        // RenderState's default equality uses only the name. Distinct materials
+        // must remain distinct keys in Minecraft's buffer maps and batch switches.
+        @Override public boolean equals(Object other) {return this==other;}
+        @Override public int hashCode() {return System.identityHashCode(this);}
         static RenderType of(RenderType source,int coverage) {
             RenderType[] levels=TYPES.computeIfAbsent(source,key->new RenderType[65]);
             if(levels[coverage]==null) levels[coverage]=new CoverageType(source,coverage,mask(coverage));
