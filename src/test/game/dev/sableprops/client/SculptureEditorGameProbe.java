@@ -70,7 +70,7 @@ public final class SculptureEditorGameProbe {
             require(tile.transform().component(SculptureTransform.SIZE,0)==80,"Numeric editor input did not reach live preview");
             require(SculptureTransform.read(tile.func_189517_E_().func_74775_l("Transform")).component(SculptureTransform.SIZE,0)==original.component(SculptureTransform.SIZE,0),"Preview modified serialized state before Done");
             require(bodyRenders>0,"The player body was not rendered in the real world");
-            checkFadeBuffer();checkFontFade();
+            checkFadeBatches();checkFadeBuffer();checkFontFade();
             try {checkFadeDepth(game);} catch(AssertionError failure) {controlFailures.add(failure.getMessage());System.out.println("EDITOR_FADE_DEPTH_FAIL "+failure.getMessage());}
             try {checkToolPixels(game);} catch(AssertionError failure) {controlFailures.add(failure.getMessage());}
             checkGizmoLabels();
@@ -290,6 +290,33 @@ public final class SculptureEditorGameProbe {
         org.lwjgl.opengl.GL11.glBegin(org.lwjgl.opengl.GL11.GL_QUADS);
         org.lwjgl.opengl.GL11.glVertex3d(-1,-1,z);org.lwjgl.opengl.GL11.glVertex3d(1,-1,z);org.lwjgl.opengl.GL11.glVertex3d(1,1,z);org.lwjgl.opengl.GL11.glVertex3d(-1,1,z);
         org.lwjgl.opengl.GL11.glEnd();
+    }
+    private static void checkFadeBatches() {
+        RenderType[] sources={
+            RenderType.func_228638_b_(new ResourceLocation("minecraft:textures/entity/steve.png")),
+            RenderType.func_239272_l_(new ResourceLocation("minecraft:textures/misc/shadow.png")),
+            RenderType.func_228638_b_(net.minecraft.client.renderer.texture.AtlasTexture.field_110575_b),
+            SculptureAxisLayer.TYPE,
+            RenderType.func_228658_l_(new ResourceLocation("minecraft:textures/font/ascii.png"))
+        };
+        java.util.Map<RenderType,net.minecraft.client.renderer.BufferBuilder> batches=new java.util.HashMap<>();
+        final RenderType[] selected={null};
+        EditorFadeBuffer collect=new EditorFadeBuffer(type->{selected[0]=type;return null;},.5f);
+        for(RenderType source:sources) {
+            collect.getBuffer(source);
+            batches.put(selected[0],new net.minecraft.client.renderer.BufferBuilder(256));
+        }
+        class Buffers extends net.minecraft.client.renderer.IRenderTypeBuffer.Impl {
+            Buffers() {super(new net.minecraft.client.renderer.BufferBuilder(256),batches);}
+        }
+        EditorFadeBuffer fade=new EditorFadeBuffer(new Buffers(),.5f);
+        java.util.Set<com.mojang.blaze3d.vertex.IVertexBuilder> distinct=java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        try {
+            for(RenderType source:sources) require(distinct.add(fade.getBuffer(source)),"Faded skin, shadow or held-item texture reused another material's batch");
+            require(fade.getBuffer(sources[0])==fade.getBuffer(sources[0]),"Repeated material requests lost their shared batch");
+        } finally {
+            for(net.minecraft.client.renderer.BufferBuilder buffer:batches.values()) if(buffer.func_227834_j_()) buffer.func_178977_d();
+        }
     }
     private static void checkFadeBuffer() {
         final int[] alpha={-1};final RenderType[] selected={null};
